@@ -44,8 +44,14 @@ export async function setItemStatus(id: string, status: ItemStatus) {
   if (error) throw new Error(error.message);
 }
 
-export async function confirmSuggestedLink(id: string) {
-  const { error } = await supabase.from('items').update({ link_confirmed: true }).eq('id', id);
+export async function deleteReview(itemId: string, reviewerId: string) {
+  const { error } = await supabase.from('reviews').delete().eq('item_id', itemId).eq('reviewer_id', reviewerId);
+  if (error) throw new Error(error.message);
+}
+
+/** CONTRACTS v1.2: active again and Pending (every review on the item is deleted). */
+export async function restoreItem(id: string) {
+  const { error } = await supabase.rpc('restore_item', { p_item_id: id });
   if (error) throw new Error(error.message);
 }
 

@@ -316,6 +316,11 @@ Output JSON schema (every field required, nullable where shown):
 ## Changelog
 
 - v1 (2026-12-01): initial contracts.
+- v1.2 (2026-12-01), from Tanash's phone test:
+  - **Links (§6, §8.3):** `link` sets `link_suggested` only on a confident match. A confident match is on the store's domain, the title contains the brand and nearly all of the product name's significant words, and the price matches when the result shows one. Generic names with no price evidence do not count. Otherwise `link_suggested` stays null and "Open in app" uses the store's search results. `openLink` no longer needs `link_confirmed`, and the "Is this the right product?" check is removed. Store search uses `searchQuery()` (brand plus the first 6 words of the name). Savana search is `savana.com/search/result/<q>`.
+  - **To review (§4):** for a member whose role is `reviewer`, "unreviewed" includes items they added themselves. For an `adder`, it still excludes their own items. This applies to `get_feed`, `item_counts` and the queue-cleared logic.
+  - **Clearing a verdict:** tapping the selected Yes/No again deletes your review, so the item goes back to Pending. Members may delete their own review.
+  - **Restore (§4, new RPC):** `restore_item(p_item_id uuid) returns void`. It sets `status='active'` and `archived_at=null` and deletes every review of the item, so a restored item is Pending again. Only members of the item's space can call it.
 - v1.1 (2026-12-01), from backend's implementation:
   - §3: `members` uses column grants; clients must list columns (`select('*')` fails; `upload_token_hash` is never readable). `spaces` is readable for your own space. Clients can read their own `push_subscriptions`.
   - §2 defaults: `reviews.reviewer_id = auth.uid()`, `push_subscriptions.user_id = auth.uid()`, `shortlists.space_id = my_space_id()`.

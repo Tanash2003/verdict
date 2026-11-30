@@ -64,6 +64,7 @@ export function Onboarding() {
       <h1 className="title">Verdict</h1>
       <p className="muted center">Save it. Get a yes or no. Decide.</p>
 
+      <div className="stack" data-kb-group>
       <label className="field">
         <span>Your name</span>
         <input
@@ -82,6 +83,7 @@ export function Onboarding() {
           </button>
         </div>
       )}
+      </div>
 
       {mode === 'create' && (
         <div className="stack">
@@ -97,7 +99,7 @@ export function Onboarding() {
       )}
 
       {mode === 'join' && (
-        <form className="stack" onSubmit={join}>
+        <form className="stack" onSubmit={join} data-kb-group>
           <label className="field">
             <span>Pairing code</span>
             <input

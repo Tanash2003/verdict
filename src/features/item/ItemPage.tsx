@@ -3,7 +3,7 @@ import type { FeedItem, ItemStatus } from '../../shared/types.ts';
 import { goBack } from '../../ui/router.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
-import { getItem, setItemStatus } from '../feed/api.ts';
+import { getItem, restoreItem, setItemStatus } from '../feed/api.ts';
 import { ItemCard } from '../feed/ItemCard.tsx';
 import { useSignedUrls } from '../feed/signedUrls.ts';
 import { useSession } from '../session/session.tsx';
@@ -27,10 +27,12 @@ export function ItemPage({ id }: { id: string }) {
   async function setStatus(status: ItemStatus) {
     if (!item) return;
     const prev = item;
-    setItem({ ...item, status });
+    const restoring = status === 'active';
+    setItem(restoring ? { ...item, status, archived_at: null, reviews: [] } : { ...item, status });
     try {
-      await setItemStatus(item.id, status);
-      toast(status === 'active' ? 'Back in the list' : status === 'bought' ? 'Marked bought' : 'Dropped');
+      if (restoring) await restoreItem(item.id);
+      else await setItemStatus(item.id, status);
+      toast(restoring ? 'Back in the list as Pending' : status === 'bought' ? 'Marked bought' : 'Dropped');
     } catch (e) { setItem(prev); toast((e as Error).message); }
   }
 

@@ -16,7 +16,7 @@ export const STORES: Record<StoreId, StoreInfo> = {
   nykaa:         { label: 'Nykaa',         domain: 'nykaa.com',        searchUrl: q => `https://www.nykaa.com/search/result/?q=${enc(q)}` },
   nykaa_fashion: { label: 'Nykaa Fashion', domain: 'nykaafashion.com', searchUrl: q => `https://www.nykaafashion.com/catalogsearch/result/?q=${enc(q)}` },
   ajio:          { label: 'AJIO',          domain: 'ajio.com',         searchUrl: q => `https://www.ajio.com/search/?text=${enc(q)}` },
-  savana:        { label: 'Savana',        domain: 'savana.com',       searchUrl: q => google(q, 'savana.com') },
+  savana:        { label: 'Savana',        domain: 'savana.com',       searchUrl: q => `https://www.savana.com/search/result/${enc(q)}` },
   amazon:        { label: 'Amazon',        domain: 'amazon.in',        searchUrl: q => `https://www.amazon.in/s?k=${enc(q)}` },
   flipkart:      { label: 'Flipkart',      domain: 'flipkart.com',     searchUrl: q => `https://www.flipkart.com/search?q=${enc(q)}` },
   tata_cliq:     { label: 'Tata CLiQ',     domain: 'tatacliq.com',     searchUrl: q => `https://www.tatacliq.com/search/?searchCategory=all&text=${enc(q)}` },
@@ -28,14 +28,25 @@ export const STORES: Record<StoreId, StoreInfo> = {
   other:         { label: 'Other',         domain: null,               searchUrl: q => google(q) },
 };
 
-/** "Open in app" target, in the order CONTRACTS.md §6 defines. */
+/** Short store-search query: brand + first 6 words of the name, without "(One Size)"-style suffixes. */
+export function searchQuery(brand: string | null, productName: string | null): string {
+  const name = (productName ?? '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}&' -]+/gu, ' ').trim();
+  const words = name.split(/\s+/).filter(Boolean).slice(0, 6).join(' ');
+  return [brand, words].filter(Boolean).join(' ').trim();
+}
+
+/**
+ * "Open in app" target (CONTRACTS.md §6, v1.2): a shared link_url, else link_suggested
+ * (pipeline only sets it on a confident match), else the store's search results.
+ * No confirmation step: when unsure, we show search results rather than a guess.
+ */
 export function openLink(item: {
-  link_url: string | null; link_suggested: string | null; link_confirmed: boolean;
+  link_url: string | null; link_suggested: string | null;
   store: StoreId | null; brand: string | null; product_name: string | null;
 }): string | null {
   if (item.link_url) return item.link_url;
-  if (item.link_suggested && item.link_confirmed) return item.link_suggested;
-  const q = [item.brand, item.product_name].filter(Boolean).join(' ');
+  if (item.link_suggested) return item.link_suggested;
+  const q = searchQuery(item.brand, item.product_name);
   if (!q) return null;
   return STORES[item.store ?? 'other'].searchUrl(q);
 }
