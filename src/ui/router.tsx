@@ -1,0 +1,42 @@
+// Tiny history-API router. No dependency needed for nine routes.
+import { useMemo, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
+
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach(l => l());
+if (typeof window !== 'undefined') window.addEventListener('popstate', emit);
+
+export function navigate(to: string, opts: { replace?: boolean } = {}) {
+  if (to === location.pathname + location.search) return;
+  history[opts.replace ? 'replaceState' : 'pushState'](null, '', to);
+  emit();
+}
+
+export function goBack(fallback = '/') {
+  if (history.length > 1) history.back();
+  else navigate(fallback, { replace: true });
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => { listeners.delete(l); };
+}
+
+export function useLocation() {
+  const href = useSyncExternalStore(subscribe, () => location.pathname + location.search);
+  return useMemo(() => {
+    const u = new URL(href, location.origin);
+    return { pathname: u.pathname, search: u.searchParams };
+  }, [href]);
+}
+
+type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; replace?: boolean };
+
+export function Link({ to, replace, onClick, ...rest }: LinkProps) {
+  const handle = (e: MouseEvent<HTMLAnchorElement>) => {
+    onClick?.(e);
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate(to, { replace });
+  };
+  return <a href={to} onClick={handle} {...rest} />;
+}
