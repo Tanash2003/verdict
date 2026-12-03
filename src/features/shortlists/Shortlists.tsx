@@ -6,7 +6,7 @@ import { Link } from '../../ui/router.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
-import { createShortlist, listShortlists } from '../feed/api.ts';
+import { createShortlist, defaultShortlistName, listShortlists } from '../feed/api.ts';
 import { useSession } from '../session/session.tsx';
 
 type Row = Shortlist & { count: number | null };
@@ -26,7 +26,9 @@ export function Shortlists() {
 
   async function create() {
     try {
-      const s = await createShortlist(member.space_id);
+      const name = prompt('Name this shortlist', defaultShortlistName());
+      if (name === null) return;
+      const s = await createShortlist(member.space_id, name.trim() || defaultShortlistName());
       setLists(l => [{ ...s, count: 0 }, ...(l ?? [])]);
     } catch (e) { toast((e as Error).message); }
   }

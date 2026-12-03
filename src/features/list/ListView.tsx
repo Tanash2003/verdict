@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'reac
 import type { Category, FeedItem, ItemStatus, StoreId, Verdict } from '../../shared/types.ts';
 import { AddButton } from '../../ui/AddButton.tsx';
 import { UploadStatus } from '../../ui/UploadStatus.tsx';
-import { categoryLabel, formatPrice, storeLabel } from '../../ui/format.ts';
+import { categoryLabel, formatPrice, itemTitle, storeLabel } from '../../ui/format.ts';
 import { Link } from '../../ui/router.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
@@ -59,6 +59,23 @@ export function ListView() {
     }
   }
 
+  // Finish off every rejected item in one go (as shown, with chips applied), with one Undo.
+  async function dropAll(rows: FeedItem[]) {
+    const ids = new Set(rows.map(r => r.id));
+    setItems(cur => cur?.filter(i => !ids.has(i.id)) ?? null);
+    const results = await Promise.allSettled(rows.map(r => setItemStatus(r.id, 'dropped')));
+    const done = rows.filter((_, k) => results[k].status === 'fulfilled');
+    const failed = rows.filter((_, k) => results[k].status === 'rejected');
+    if (failed.length) setItems(cur => (cur ? [...cur, ...failed] : cur));
+    toast(failed.length ? `Dropped ${done.length}, ${failed.length} failed` : `Dropped ${done.length}`, done.length ? {
+      label: 'Undo',
+      run: async () => {
+        await Promise.allSettled(done.map(r => setItemStatus(r.id, 'active')));
+        void load();
+      },
+    } : undefined);
+  }
+
   return (
     <div className="page">
       <header className="page-head">
@@ -92,7 +109,8 @@ export function ListView() {
         : items.length === 0 ? (
           <div className="empty">
             <p>Nothing saved yet.</p>
-            <p className="muted small">Take screenshots, tap Share, then “Add to Verdict”.</p>
+            <p className="muted small">Take screenshots while you shop, then tap <strong>+ Add</strong> to pick them from Photos.</p>
+            <AddButton onAdded={load} label="+ Add screenshots" className="btn btn-primary btn-lg empty-add" />
           </div>
         ) : GROUPS.map(g => {
           const rows = shown.filter(i => itemVerdict(i, reviewer) === g.v);
@@ -101,6 +119,7 @@ export function ListView() {
             <section key={g.v} className="group">
               <div className="group-head">
                 <h2>{g.label} <span className="muted">{rows.length}</span></h2>
+                {g.v === 'no' && <button className="btn btn-sm btn-quiet" onClick={() => dropAll(rows)}>Drop all</button>}
               </div>
               <ul className="rows">
                 {rows.map(i => (
@@ -111,7 +130,7 @@ export function ListView() {
                     >
                       <Thumb src={getUrl(i.thumb_path)} />
                       <span className="row-text">
-                        <span className="row-title">{i.brand ?? i.product_name ?? 'Saved item'}</span>
+                        <span className="row-title">{itemTitle(i.brand, i.product_name)}</span>
                         <span className="muted small">
                           {[formatPrice(i.price_inr), storeLabel(i.store)].filter(Boolean).join(' · ') || ' '}
                         </span>

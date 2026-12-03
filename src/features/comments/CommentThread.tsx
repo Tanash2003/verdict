@@ -19,6 +19,10 @@ export function CommentThread({ itemId, userId, members, onClose, onCount }: {
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [armed, setArmed] = useState<string | null>(null);
+  // "Hold a message to delete it" shows once, the first time this person has a comment of their own here.
+  const [showHint] = useState(() => !localStorage.getItem('verdict-hint-hold'));
+  const hasOwn = !!rows?.some(r => r.author_id === userId && !r.pending);
+  useEffect(() => { if (showHint && hasOwn) localStorage.setItem('verdict-hint-hold', '1'); }, [showHint, hasOwn]);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const pressTimer = useRef<number | undefined>(undefined);
@@ -111,7 +115,7 @@ export function CommentThread({ itemId, userId, members, onClose, onCount }: {
           {error ? <p className="muted center pad">{error}</p>
             : rows === null ? <div className="centered"><div className="spinner" aria-label="Loading" /></div>
             : rows.length === 0 ? <p className="muted center thread-empty">No comments yet. Say what you think.</p>
-            : rows.map(c => {
+            : rows.map((c, k) => {
               const own = c.author_id === userId;
               return (
                 <div key={c.id} className={`msg ${own ? 'own' : ''} ${c.pending ? 'pending' : ''}`}>
@@ -126,6 +130,9 @@ export function CommentThread({ itemId, userId, members, onClose, onCount }: {
                   <span className="msg-meta">
                     {own ? '' : `${name(c.author_id)} · `}{c.pending ? 'Sending…' : relativeTime(c.created_at)}
                   </span>
+                  {showHint && own && k === rows.findIndex(r => r.author_id === userId) && !c.pending && (
+                    <span className="muted small hint">Hold a message to delete it</span>
+                  )}
                   {armed === c.id && (
                     <button className="btn btn-sm btn-danger msg-delete" onClick={e => { e.stopPropagation(); void remove(c); }}>
                       Delete

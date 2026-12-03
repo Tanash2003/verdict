@@ -36,16 +36,22 @@ export function ItemPage({ id }: { id: string }) {
     const restoring = status === 'active';
     setItem(restoring ? { ...item, status, archived_at: null, reviews: [] } : { ...item, status });
     try {
-      if (restoring) await restoreItem(item.id);
-      else await setItemStatus(item.id, status);
-      toast(restoring ? 'Back in the list as Pending' : status === 'bought' ? 'Marked bought' : 'Dropped');
+      if (restoring) { await restoreItem(item.id); toast('Back in the list as Pending'); return; }
+      await setItemStatus(item.id, status);
+      toast(status === 'bought' ? 'Marked bought' : 'Dropped', {
+        label: 'Undo',
+        run: async () => {
+          try { await setItemStatus(prev.id, 'active'); setItem(prev); }
+          catch (e) { toast((e as Error).message); }
+        },
+      });
     } catch (e) { setItem(prev); toast((e as Error).message); }
   }
 
   return (
     <div className="feed">
       <header className="feed-top">
-        <button className="pill" onClick={() => goBack('/list')}>‹ Back</button>
+        <button className="pill" onClick={() => goBack('/')}>‹ Back</button>
         {item && (item.status === 'active' ? (
           <span className="pill-group">
             <button className="pill" onClick={() => setStatus('bought')}>Bought</button>

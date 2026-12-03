@@ -16,7 +16,7 @@ export type StoreId = (typeof STORE_IDS)[number];
 export const REASON_CHIPS = {
   buy_it: 'Buy it',
   overpriced: 'Overpriced',
-  have_similar: 'You have something similar',
+  have_similar: 'Have similar',
   wrong_colour: 'Wrong colour',
   not_your_style: 'Not your style',
 } as const;

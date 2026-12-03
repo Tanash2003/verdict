@@ -101,8 +101,15 @@ export function Feed() {
     const restoring = status === 'active';
     update(restoring ? { ...it, status, archived_at: null, reviews: [] } : { ...it, status });
     try {
-      if (restoring) await restoreItem(it.id); else await setItemStatus(it.id, status);
-      toast(restoring ? 'Back in the list as Pending' : status === 'bought' ? 'Marked bought' : 'Dropped');
+      if (restoring) { await restoreItem(it.id); toast('Back in the list as Pending'); return; }
+      await setItemStatus(it.id, status);
+      toast(status === 'bought' ? 'Marked bought' : 'Dropped', {
+        label: 'Undo',
+        run: async () => {
+          try { await setItemStatus(it.id, 'active'); update(it); }
+          catch (e) { toast((e as Error).message); }
+        },
+      });
     } catch (e) { update(it); toast((e as Error).message); }
   }
 
@@ -184,6 +191,7 @@ function EndCard({ filter, empty, fromList }: { filter: FeedFilter; empty: boole
         <div className="end-mark" aria-hidden>✓</div>
         <h2>All caught up</h2>
         <p className="muted">New things show up here as they’re added.</p>
+        <button className="btn" onClick={() => navigate(feedHref({ kind: 'all' }), { replace: true })}>See everything</button>
       </div>
     );
   }

@@ -3,7 +3,7 @@ import type { Shortlist } from '../../shared/types.ts';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { shortDate } from '../../ui/format.ts';
 import { toast } from '../../ui/toast.tsx';
-import { createShortlist, listShortlists, setInShortlist } from '../feed/api.ts';
+import { createShortlist, defaultShortlistName, listShortlists, setInShortlist } from '../feed/api.ts';
 
 /** Toggle an item's membership in shortlists. Items are referenced, never copied. */
 export function ShortlistSheet({ open, onClose, itemId, spaceId, selected, onChange }: {
@@ -27,7 +27,9 @@ export function ShortlistSheet({ open, onClose, itemId, spaceId, selected, onCha
 
   async function createAndAdd() {
     try {
-      const s = await createShortlist(spaceId);
+      const name = prompt('Name this shortlist', defaultShortlistName());
+      if (name === null) return;
+      const s = await createShortlist(spaceId, name.trim() || defaultShortlistName());
       setLists(l => [s, ...(l ?? [])]);
       await setInShortlist(s.id, itemId, true);
       onChange([...selected, s.id]);

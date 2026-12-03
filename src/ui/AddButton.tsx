@@ -16,10 +16,12 @@ function doneText(r: UploadResult): string {
 }
 
 /** In-app picker (src/capture). Shows only a short "N added" toast, then calls onAdded. */
-export function AddButton({ onAdded, label = '+ Add' }: { onAdded?: () => void; label?: string }) {
+export function AddButton({ onAdded, label = '+ Add', className = 'btn btn-primary btn-sm' }: {
+  onAdded?: () => void; label?: string; className?: string;
+}) {
   return (
     <CaptureButton
-      className="btn btn-primary btn-sm"
+      className={className}
       onDone={r => { toast(doneText(r)); onAdded?.(); }}
       onError={e => toast(e.code === 'unauthorized' || e.code === 'network' || e.code === 'too_many_images'
         ? ERRORS[e.code] : 'Couldn’t add those. Try again.')}

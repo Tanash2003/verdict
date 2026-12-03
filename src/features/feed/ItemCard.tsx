@@ -7,7 +7,8 @@ import { CommentThread } from '../comments/CommentThread.tsx';
 import { ShortlistSheet } from '../shortlists/ShortlistSheet.tsx';
 import { deleteReview, saveReview } from './api.ts';
 
-const CHIPS = Object.entries(REASON_CHIPS) as [ReasonChip, string][];
+// "Buy it" is no longer offered (it meant the same as Yes); old reviews that have it still display it.
+const CHIPS = (Object.entries(REASON_CHIPS) as [ReasonChip, string][]).filter(([k]) => k !== 'buy_it');
 // A chip tapped before Yes/No implies the verdict, so one tap can be a whole review.
 const chipVerdict = (c: ReasonChip): Verdict => (c === 'buy_it' ? 'yes' : 'no');
 
@@ -66,6 +67,9 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange, openCo
 
   // "Open in app": link_url, then link_suggested, then store search (CONTRACTS v1.2).
   const direct = openLink(item);
+  // A search (no product link) says so: "Find on Myntra" rather than promising the product page.
+  const isSearch = !item.link_url && !item.link_suggested;
+  const linkLabel = isSearch ? (storeLabel(item.store) ? `Find on ${storeLabel(item.store)}` : 'Find online') : 'Open in app';
 
   const price = formatPrice(item.price_inr);
   const store = storeLabel(item.store);
@@ -112,7 +116,7 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange, openCo
 
         <div className="tool-row">
           {direct ? (
-            <a className="tool" href={direct} target="_blank" rel="noopener noreferrer">Open in app</a>
+            <a className="tool" href={direct} target="_blank" rel="noopener noreferrer">{linkLabel}</a>
           ) : <span className="tool disabled">Open in app</span>}
           <button className={`tool ${item.shortlist_ids.length ? 'on' : ''}`} onClick={() => setSheet('shortlist')}>
             {item.shortlist_ids.length ? 'Shortlisted' : 'Shortlist'}

@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { supabase } from './shared/supabase.ts';
 import { Feed } from './features/feed/Feed.tsx';
 import { ItemPage } from './features/item/ItemPage.tsx';
 import { Archive } from './features/list/Archive.tsx';
@@ -64,7 +65,7 @@ function Shell() {
   return (
     <div className="app">
       <main className="app-main">{screen}</main>
-      {tabs && <TabBar pathname={pathname} fromList={search.has('start')} />}
+      {tabs && <TabBar pathname={pathname} fromList={search.has('start')} reviewer={role === 'reviewer'} />}
     </div>
   );
 }
@@ -76,7 +77,27 @@ const TABS = [
   { to: '/settings', label: 'Settings', icon: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M4 12h2 M18 12h2 M12 4v2 M12 18v2' },
 ];
 
-function TabBar({ pathname, fromList }: { pathname: string; fromList: boolean }) {
+/** Items waiting for this reviewer (item_counts.unreviewed), for the Review tab badge. */
+function useWaiting(enabled: boolean, pathname: string) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    const load = () => {
+      void supabase.rpc('item_counts').then(({ data }) => {
+        const row = (Array.isArray(data) ? data[0] : data) as { unreviewed?: number } | null;
+        setN(row?.unreviewed ?? 0);
+      });
+    };
+    load();
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [enabled, pathname]);
+  return enabled ? n : 0;
+}
+
+function TabBar({ pathname, fromList, reviewer }: { pathname: string; fromList: boolean; reviewer: boolean }) {
+  const waiting = useWaiting(reviewer, pathname);
   return (
     <nav className={`tabbar ${pathname === '/feed' ? 'dark' : ''}`}>
       {TABS.map(t => {
@@ -84,7 +105,10 @@ function TabBar({ pathname, fromList }: { pathname: string; fromList: boolean })
         const on = t.to === '/list' ? pathname === '/list' || listish : pathname === t.to && !listish;
         return (
           <Link key={t.to} to={t.to} replace className={`tab ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden><path d={t.icon} /></svg>
+            <span className="tab-icon">
+              <svg viewBox="0 0 24 24" aria-hidden><path d={t.icon} /></svg>
+              {t.to === '/feed' && waiting > 0 && <span className="tab-badge" aria-label={`${waiting} to review`}>{waiting > 99 ? '99+' : waiting}</span>}
+            </span>
             <span>{t.label}</span>
           </Link>
         );

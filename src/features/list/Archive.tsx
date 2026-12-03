@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { FeedItem } from '../../shared/types.ts';
-import { formatPrice, shortDate } from '../../ui/format.ts';
+import { formatPrice, shortDate, itemTitle } from '../../ui/format.ts';
 import { goBack } from '../../ui/router.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { getFeed } from '../feed/api.ts';
@@ -39,7 +39,7 @@ export function Archive() {
                 <button className="grid-cell" onClick={() => openReel({ kind: 'archive' }, i.id, items.map(x => x.id), 'Archive')}>
                   <Thumb src={getUrl(i.thumb_path)} />
                   <span className={`badge ${i.status}`}>{i.status === 'bought' ? 'Bought' : 'Dropped'}</span>
-                  <span className="small">{i.brand ?? 'Item'}</span>
+                  <span className="small">{itemTitle(i.brand, i.product_name)}</span>
                   <span className="muted small">
                     {[formatPrice(i.price_inr), i.archived_at && shortDate(i.archived_at)].filter(Boolean).join(' · ')}
                   </span>

@@ -22,8 +22,10 @@ export function Toaster() {
     return () => clearTimeout(t);
   }, [msg]);
   if (!msg) return null;
+  // On the dark reel and item screens the bottom is full of buttons, so messages go to the top.
+  const top = /^\/(feed|item\/)/.test(location.pathname);
   return (
-    <div className="toast" role="status" key={msg.id}>
+    <div className={`toast ${top ? 'top' : ''}`} role="status" key={msg.id}>
       <span>{msg.text}</span>
       {msg.action && (
         <button className="toast-action" onClick={() => { msg.action!.run(); setMsg(null); }}>

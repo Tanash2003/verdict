@@ -25,7 +25,7 @@ export function Settings() {
   }
 
   async function rotate() {
-    if (token === null && !confirm('Make a new upload token? Any Shortcut using the old one stops working.')) return;
+    if (!confirm('Make a new code? If the Shortcut already uses an old code, that one stops working.')) return;
     setBusy(true);
     const { data, error } = await supabase.rpc('rotate_upload_token');
     setBusy(false);
@@ -36,8 +36,8 @@ export function Settings() {
 
   async function copy() {
     if (!token) return;
-    try { await navigator.clipboard.writeText(token); toast('Token copied'); }
-    catch { toast('Copy failed. Press and hold the token to copy it.'); }
+    try { await navigator.clipboard.writeText(token); toast('Code copied'); }
+    catch { toast('Copy failed. Press and hold the code to copy it.'); }
   }
 
   return (
@@ -56,10 +56,21 @@ export function Settings() {
       </section>
 
       <section className="card-section">
-        <h2 className="section-title">Share-sheet Shortcut</h2>
+        <h2 className="section-title">Add from other apps (optional)</h2>
         <p className="muted small">
-          The Shortcut needs your upload token. It’s shown once; making a new one turns off the old one.
+          You can always add from Photos with <strong>+ Add</strong>. The Shortcut lets you add straight from any
+          app’s Share button instead.
         </p>
+        <ol className="steps small">
+          <li>Get the Shortcut.</li>
+          <li>Make your code and copy it. It’s shown only once.</li>
+          <li>Paste the code when the Shortcut asks for it.</li>
+        </ol>
+        {SHORTCUT_URL && (
+          <a className="btn btn-primary btn-lg" href={SHORTCUT_URL} target="_blank" rel="noopener noreferrer">
+            Get the Shortcut
+          </a>
+        )}
         {token && (
           <div className="token-box">
             <code className="token" onClick={copy}>{token}</code>
@@ -67,13 +78,8 @@ export function Settings() {
           </div>
         )}
         <button className="btn btn-lg" disabled={busy} onClick={rotate}>
-          {token ? 'Make another' : 'New upload token'}
+          {token ? 'Make another code' : 'Make my code'}
         </button>
-        {SHORTCUT_URL && (
-          <a className="btn btn-primary btn-lg" href={SHORTCUT_URL} target="_blank" rel="noopener noreferrer">
-            Get the Shortcut
-          </a>
-        )}
       </section>
 
       <section className="card-section">

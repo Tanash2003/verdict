@@ -9,6 +9,12 @@ export const shortDate = (iso: string | Date) =>
 
 export const storeLabel = (s: StoreId | null) => (s && s !== 'other' ? STORES[s].label : null);
 
+/** Row title: "Zara · Linen shirt" (brand plus the first few words of the product name). */
+export function itemTitle(brand: string | null, productName: string | null): string {
+  const name = (productName ?? '').replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 4).join(' ');
+  return [brand, name].filter(Boolean).join(' · ') || 'Saved item';
+}
+
 export const categoryLabel = (c: Category) => c[0].toUpperCase() + c.slice(1);
 
 export function encodeFilter(f: FeedFilter): string {
