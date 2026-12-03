@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { Comment, Member } from '../../shared/types.ts';
 import { relativeTime } from '../../ui/format.ts';
 import { toast } from '../../ui/toast.tsx';
@@ -103,7 +104,8 @@ export function CommentThread({ itemId, userId, members, onClose, onCount }: {
 
   const name = (id: string) => (id === userId ? 'You' : members.find(m => m.user_id === id)?.display_name ?? 'Partner');
 
-  return (
+  // Into <body>, above the tab bar (see ui/Sheet.tsx).
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="thread" role="dialog" aria-modal="true" aria-label="Comments" onClick={e => { e.stopPropagation(); setArmed(null); }}>
         <header className="thread-head">
@@ -154,6 +156,7 @@ export function CommentThread({ itemId, userId, members, onClose, onCount }: {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
