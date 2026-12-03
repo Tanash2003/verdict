@@ -130,9 +130,9 @@ img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 
 /* ---------- sheet ---------- */
-.sheet-backdrop { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vvh, 100dvh); z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; animation: fade .15s; }
+.sheet-backdrop { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vvh, 100dvh); z-index: 40; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; animation: fade .15s; }
 .sheet {
-  width: 100%; max-height: calc(var(--vvh, 100dvh) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  width: 100%; max-height: calc(var(--vvh, 100dvh) - var(--safe-top) - 72px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--bg); color: var(--ink); border-radius: 18px 18px 0 0;
   padding: 8px 16px calc(16px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 8px;
   animation: up .2s ease-out;
@@ -258,11 +258,21 @@ img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
 
 /* ---------- comment thread ---------- */
 .thread {
-  width: 100%; height: calc(var(--vvh, 100dvh) - max(var(--safe-top), 12px) - 8px);
+  width: 100%; height: calc(var(--vvh, 100dvh) - var(--safe-top) - 72px);
   background: var(--bg); color: var(--ink); border-radius: 18px 18px 0 0;
   display: flex; flex-direction: column; animation: up .2s ease-out; overflow: hidden;
 }
-.thread-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 4px 16px; border-bottom: 1px solid var(--line); }
+.kb-open .thread, .kb-open .sheet { height: auto; max-height: calc(var(--vvh, 100dvh) - max(var(--safe-top), 12px) - 8px); }
+.kb-open .thread { height: calc(var(--vvh, 100dvh) - max(var(--safe-top), 12px) - 8px); }
+.thread-head {
+  display: flex; align-items: center; justify-content: space-between; flex: none;
+  min-height: 60px; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--line);
+}
+.thread-head .sheet-title { padding: 0; }
+.thread-close {
+  min-height: 44px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 22px;
+  background: var(--chip); color: var(--ink); font-weight: 600; font-size: 15px;
+}
 .thread-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 .thread-empty { margin: auto 0; }
 .msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 82%; gap: 2px; }

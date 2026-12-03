@@ -13,7 +13,8 @@ self.addEventListener('push', (event) => {
   }
   // CONTRACTS v1.3: '/', '/feed', '/list' or '/item/{uuid}'.
   const ITEM = /^\/item\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const url = ['/', '/feed', '/list'].includes(data.url) || ITEM.test(data.url) ? data.url : '/';
+  // A comment push for one item opens its thread (the item page strips ?comments=1 after use).
+  const url = ITEM.test(data.url) ? `${data.url}?comments=1` : ['/', '/feed', '/list'].includes(data.url) ? data.url : '/';
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,

@@ -104,7 +104,7 @@ export function CommentThread({ itemId, userId, members, onClose, onCount }: {
       <div className="thread" role="dialog" aria-modal="true" aria-label="Comments" onClick={e => { e.stopPropagation(); setArmed(null); }}>
         <header className="thread-head">
           <h2 className="sheet-title">Comments</h2>
-          <button className="btn-link" onClick={onClose}>Done</button>
+          <button className="thread-close" onClick={onClose}>Done</button>
         </header>
 
         <div className="thread-list" ref={listRef}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FeedItem, ItemStatus } from '../../shared/types.ts';
-import { goBack } from '../../ui/router.tsx';
+import { goBack, navigate, useLocation } from '../../ui/router.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
 import { getItem, restoreItem, setItemStatus } from '../feed/api.ts';
@@ -12,6 +12,12 @@ export function ItemPage({ id }: { id: string }) {
   const { userId, members, member } = useSession();
   const [item, setItem] = useState<FeedItem | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const { search } = useLocation();
+  // Only a comment notification (?comments=1) opens the thread; the card always shows first otherwise.
+  const [openComments] = useState(() => search.get('comments') === '1');
+  useEffect(() => {
+    if (openComments) navigate(`/item/${id}`, { replace: true });
+  }, [openComments, id]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -59,7 +65,7 @@ export function ItemPage({ id }: { id: string }) {
           <div className="reel single">
             <div className="reel-slot">
               <ItemCard item={item} src={getUrl(path)} userId={userId} members={members} spaceId={member.space_id} onChange={setItem}
-                openComments={item.comment_count > 0} />
+                openComments={openComments} />
             </div>
           </div>
         )}
