@@ -16,7 +16,7 @@ export function usePairingCode(spaceId: string) {
 }
 
 export function Pair() {
-  const { member, partner, userId, refresh } = useSession();
+  const { member, partner, refresh } = useSession();
   const code = usePairingCode(member.space_id);
   const installed = isStandalone();
 
@@ -75,7 +75,7 @@ export function Pair() {
             ? 'One nudge when new things are waiting, never one per item.'
             : 'One nudge when everything has been reviewed.'}
         </p>
-        <NotifyControl userId={userId} variant="button" />
+        <NotifyControl variant="button" />
       </section>
 
       <button className="btn btn-lg" onClick={() => navigate('/', { replace: true })}>

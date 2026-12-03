@@ -77,7 +77,7 @@ export function Settings() {
       </section>
 
       <section className="card-section">
-        <NotifyControl userId={userId} variant="toggle" />
+        <NotifyControl variant="toggle" />
       </section>
     </div>
   );

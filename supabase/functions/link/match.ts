@@ -22,7 +22,7 @@ export type MatchVerdict = { url: string; reason: string } | { url: null; reason
 const STOP = new Set([
   'buy', 'online', 'india', 'at', 'best', 'price', 'shop', 'the', 'a', 'an', 'and', 'or', 'with', 'for', 'of',
   'in', 'on', 'by', 'to', 'from', 'women', 'womens', 'woman', 'ladies', 'men', 'mens', 'man', 'girls', 'boys',
-  'unisex', 'size', 'one', 'free', 'exclusive', 'new', 'up', 'pack',
+  'unisex', 'size', 'one', 'free', 'exclusive', 'new', 'pack',
 ]);
 
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
@@ -53,6 +53,7 @@ function priceEvidence(o: SerperOrganic): number[] {
   return [...new Set(bits.flatMap(rupees))];
 }
 
+const GENERIC_BELOW = 5; // significant name words
 const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(2, b * 0.01);
 
 function onDomain(url: string, domain: string): boolean {
@@ -87,18 +88,22 @@ function judge(o: SerperOrganic, t: MatchTarget): MatchVerdict {
   const known = new Set([...nameWords, ...brandWords, ...words(t.domain.split('.')[0])]);
   const extras = [...titleWords].filter(w => !known.has(w));
 
+  // Short names ("Patchwork Top", "Lace Up Bodycon Dress") are shared by many products.
+  const generic = nameWords.length < GENERIC_BELOW;
   const shown = priceEvidence(o);
   const ours = [t.price_inr, t.mrp_inr].filter((n): n is number => typeof n === 'number' && n > 0);
+  let priceOk = false;
   if (shown.length) {
     if (!ours.length) return { url: null, reason: 'result shows a price, ours unknown' };
     if (!shown.some(s => ours.some(p => close(s, p)))) return { url: null, reason: `price differs (₹${shown.join('/₹')})` };
-    if (extras.length > 1) return { url: null, reason: `title has extra words: ${extras.join(' ')}` };
-    return { url, reason: 'name and price match' };
+    priceOk = true;
+  } else if (generic) {
+    return { url: null, reason: 'generic name, no price to confirm' };
   }
-  // No price shown: only a specific name with an exact title is good enough.
-  if (nameWords.length < 4) return { url: null, reason: 'generic name, no price to confirm' };
-  if (extras.length > 0) return { url: null, reason: `title has extra words: ${extras.join(' ')}` };
-  return { url, reason: 'specific name matches exactly' };
+  // Generic names need an exact title; specific names with a matching price may carry one extra word.
+  const allowed = !generic && priceOk ? 1 : 0;
+  if (extras.length > allowed) return { url: null, reason: `title has extra words: ${extras.join(' ')}` };
+  return { url, reason: priceOk ? 'name and price match' : 'specific name matches exactly' };
 }
 
 /** First confident result, or null with the reason the best candidate failed. */

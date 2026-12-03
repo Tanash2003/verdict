@@ -4,7 +4,9 @@ import type { FeedFilter, FeedItem, Shortlist } from '../../shared/types.ts';
 import { categoryLabel, decodeFilter, feedHref } from '../../ui/format.ts';
 import { navigate, useLocation } from '../../ui/router.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
+import { UploadStatus } from '../../ui/UploadStatus.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
+import { PushBanner } from '../push/PushBanner.tsx';
 import { useSession } from '../session/session.tsx';
 import { getFeed, listShortlists } from './api.ts';
 import { ItemCard } from './ItemCard.tsx';
@@ -91,6 +93,11 @@ export function Feed() {
           </span>
         )}
       </header>
+
+      <div className="feed-banners">
+        <UploadStatus />
+        <PushBanner />
+      </div>
 
       {error ? <ErrorState message={error} onRetry={load} />
         : !items ? <Spinner />

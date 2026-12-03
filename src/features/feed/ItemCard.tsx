@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { openLink } from '../../shared/stores.ts';
 import { REASON_CHIPS, type FeedItem, type Member, type ReasonChip, type Review, type Verdict } from '../../shared/types.ts';
-import { Sheet } from '../../ui/Sheet.tsx';
-import { formatPrice, storeLabel } from '../../ui/format.ts';
+import { commentCountLabel, formatPrice, storeLabel } from '../../ui/format.ts';
 import { toast } from '../../ui/toast.tsx';
+import { CommentThread } from '../comments/CommentThread.tsx';
 import { ShortlistSheet } from '../shortlists/ShortlistSheet.tsx';
 import { deleteReview, saveReview } from './api.ts';
 
@@ -18,20 +18,22 @@ interface Props {
   members: Member[];
   spaceId: string;
   onChange: (item: FeedItem) => void;
+  /** Open the comment thread on mount (item page with an existing thread). */
+  openComments?: boolean;
 }
 
-export function ItemCard({ item, src, userId, members, spaceId, onChange }: Props) {
-  const [sheet, setSheet] = useState<null | 'shortlist' | 'comment'>(null);
+export function ItemCard({ item, src, userId, members, spaceId, onChange, openComments = false }: Props) {
+  const [sheet, setSheet] = useState<null | 'shortlist' | 'comment'>(openComments ? 'comment' : null);
   const mine = item.reviews.find(r => r.reviewer_id === userId);
   const others = item.reviews.filter(r => r.reviewer_id !== userId);
 
-  async function review(patch: Partial<Pick<Review, 'verdict' | 'reasons' | 'comment'>>) {
+  async function review(patch: Partial<Pick<Review, 'verdict' | 'reasons'>>) {
     const verdict = patch.verdict ?? mine?.verdict;
     if (!verdict) return;
-    const next = { verdict, reasons: patch.reasons ?? mine?.reasons ?? [], comment: patch.comment !== undefined ? patch.comment : mine?.comment ?? null };
+    const next = { verdict, reasons: patch.reasons ?? mine?.reasons ?? [] };
     const optimistic: Review = {
       id: mine?.id ?? 'pending', item_id: item.id, reviewer_id: userId, created_at: mine?.created_at ?? new Date().toISOString(),
-      updated_at: new Date().toISOString(), ...next,
+      updated_at: new Date().toISOString(), comment: null, ...next,
     };
     const without = item.reviews.filter(r => r.reviewer_id !== userId);
     onChange({ ...item, reviews: [...without, optimistic] });
@@ -44,7 +46,7 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange }: Prop
     }
   }
 
-  // Tapping the selected Yes/No again clears the review (chips and comment go with it).
+  // Tapping the selected Yes/No again clears the review (its chips go with it; comments are separate).
   async function tapVerdict(v: Verdict) {
     if (mine?.verdict !== v) return review({ verdict: v });
     const without = item.reviews.filter(r => r.reviewer_id !== userId);
@@ -90,7 +92,7 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange }: Prop
           const bits = [r.verdict === 'yes' ? 'Yes' : 'No', ...(r.reasons ?? []).map(x => REASON_CHIPS[x])];
           return (
             <p key={r.id} className={`partner-review ${r.verdict}`}>
-              <strong>{who}:</strong> {bits.join(' · ')}{r.comment ? ` — “${r.comment}”` : ''}
+              <strong>{who}:</strong> {bits.join(' · ')}
             </p>
           );
         })}
@@ -115,8 +117,8 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange }: Prop
           <button className={`tool ${item.shortlist_ids.length ? 'on' : ''}`} onClick={() => setSheet('shortlist')}>
             {item.shortlist_ids.length ? 'Shortlisted' : 'Shortlist'}
           </button>
-          <button className={`tool ${mine?.comment ? 'on' : ''}`} disabled={!mine} onClick={() => setSheet('comment')}>
-            {mine?.comment ? 'Comment ✓' : 'Comment'}
+          <button className={`tool ${item.comment_count ? 'on' : ''}`} onClick={() => setSheet('comment')}>
+            {commentCountLabel(item.comment_count ?? 0)}
           </button>
         </div>
       </div>
@@ -127,22 +129,15 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange }: Prop
       />
 
       {sheet === 'comment' && (
-        <CommentSheet
-          initial={mine?.comment ?? ''} onClose={() => setSheet(null)}
-          onSave={c => { setSheet(null); void review({ comment: c.trim() || null }); }}
+        <CommentThread
+          itemId={item.id} userId={userId} members={members} onClose={() => setSheet(null)}
+          onCount={(n, lastAt) => {
+            if (n !== item.comment_count || lastAt !== item.last_comment_at) {
+              onChange({ ...item, comment_count: n, last_comment_at: lastAt });
+            }
+          }}
         />
       )}
     </article>
-  );
-}
-
-function CommentSheet({ initial, onSave, onClose }: { initial: string; onSave: (c: string) => void; onClose: () => void }) {
-  const [text, setText] = useState(initial);
-  return (
-    <Sheet open onClose={onClose} title="Comment">
-      <textarea className="textarea" rows={3} autoFocus value={text} maxLength={500}
-        onChange={e => setText(e.target.value)} placeholder="Optional note" />
-      <button className="btn btn-primary btn-lg" onClick={() => onSave(text)}>Save</button>
-    </Sheet>
   );
 }

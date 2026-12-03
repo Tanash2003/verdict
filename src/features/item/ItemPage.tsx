@@ -58,7 +58,8 @@ export function ItemPage({ id }: { id: string }) {
         : (
           <div className="reel single">
             <div className="reel-slot">
-              <ItemCard item={item} src={getUrl(path)} userId={userId} members={members} spaceId={member.space_id} onChange={setItem} />
+              <ItemCard item={item} src={getUrl(path)} userId={userId} members={members} spaceId={member.space_id} onChange={setItem}
+                openComments={item.comment_count > 0} />
             </div>
           </div>
         )}

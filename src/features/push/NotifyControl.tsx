@@ -1,18 +1,25 @@
 import { useEffect, useState } from 'react';
 import { toast } from '../../ui/toast.tsx';
 import { disablePush, enablePush, getPushState, type PushState } from './push.ts';
+import { markPushOn } from './PushBanner.tsx';
 
 /** Notification permission button (onboarding) or toggle (settings). */
-export function NotifyControl({ userId, variant }: { userId: string; variant: 'button' | 'toggle' }) {
+export function NotifyControl({ variant }: { variant: 'button' | 'toggle' }) {
   const [state, setState] = useState<PushState | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { getPushState().then(setState, () => setState('unsupported')); }, []);
 
   async function flip(on: boolean) {
     setBusy(true);
-    try { setState(on ? await enablePush(userId) : await disablePush()); }
-    catch (e) { toast((e as Error).message); }
+    setError(null);
+    try {
+      const next = on ? await enablePush() : await disablePush();
+      setState(next);
+      if (next === 'on') markPushOn();
+    }
+    catch (e) { setError((e as Error).message); toast((e as Error).message); }
     finally { setBusy(false); }
   }
 
@@ -27,9 +34,12 @@ export function NotifyControl({ userId, variant }: { userId: string; variant: 'b
     if (state === 'on') return <p className="ok">Notifications are on.</p>;
     if (hint[state]) return <p className="muted small">{hint[state]}</p>;
     return (
-      <button className="btn btn-primary btn-lg" disabled={busy} onClick={() => flip(true)}>
-        Turn on notifications
-      </button>
+      <>
+        <button className="btn btn-primary btn-lg" disabled={busy} onClick={() => flip(true)}>
+          {busy ? 'Turning on…' : 'Turn on notifications'}
+        </button>
+        {error && <p className="error small">{error}</p>}
+      </>
     );
   }
 
@@ -44,6 +54,7 @@ export function NotifyControl({ userId, variant }: { userId: string; variant: 'b
         />
       </label>
       {hint[state] && <p className="muted small">{hint[state]}</p>}
+      {error && <p className="error small">{error}</p>}
     </div>
   );
 }

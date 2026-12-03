@@ -5,11 +5,14 @@ import type { PushPayload } from '../_shared/types.ts';
 import { adminClient, isServiceRole, json } from '../_shared/internal.ts';
 import { loadVapid, sendPush } from './webpush.ts';
 
+// CONTRACTS v1.3: url may also be `/item/{uuid}` (shared PushPayload type not widened yet).
+type Payload = Omit<PushPayload, 'url'> & { url: string };
+
 interface Due {
   recipient: string;
   title: string;
   body: string;
-  url: PushPayload['url'];
+  url: string;
 }
 
 Deno.serve(async (req) => {
@@ -25,7 +28,6 @@ Deno.serve(async (req) => {
     const vapid = await loadVapid(
       Deno.env.get('VAPID_PUBLIC_KEY') ?? '',
       Deno.env.get('VAPID_PRIVATE_KEY') ?? '',
-      // TODO(deploy): set VAPID_SUBJECT to the production URL or a mailto:.
       Deno.env.get('VAPID_SUBJECT') ?? 'https://verdict.vercel.app',
     );
 
@@ -42,7 +44,7 @@ Deno.serve(async (req) => {
 
     await Promise.all(
       rows.flatMap((row) => {
-        const payload: PushPayload = { title: row.title, body: row.body, url: row.url };
+        const payload: Payload = { title: row.title, body: row.body, url: row.url };
         return (subs ?? [])
           .filter((s) => s.user_id === row.recipient)
           .map(async (s) => {
@@ -52,7 +54,7 @@ Deno.serve(async (req) => {
               else {
                 failed++;
                 if (status === 404 || status === 410) gone.push(s.id);
-                else console.error(`push ${status} for subscription ${s.id}`);
+                else console.error(`push ${status} for subscription ${s.id} (${new URL(s.endpoint).host})`);
               }
             } catch (e) {
               failed++;
@@ -67,6 +69,8 @@ Deno.serve(async (req) => {
       if (delErr) console.error('failed to remove gone subscriptions:', delErr.message);
     }
 
+    const unreached = recipients.filter((u) => !(subs ?? []).some((s) => s.user_id === u)).length;
+    console.log(`notify: due=${rows.length} sent=${sent} failed=${failed} removed=${gone.length} recipients_without_subscription=${unreached}`);
     return json({ sent, failed, removed: gone.length });
   } catch (e) {
     console.error('notify failed:', (e as Error).message);

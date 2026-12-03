@@ -80,6 +80,7 @@ export interface Review {
   reviewer_id: string;
   verdict: Verdict;
   reasons: ReasonChip[];
+  /** Deprecated in v1.3: comments live in the `comments` table. Don't read or write it. */
   comment: string | null;
   created_at: string;
   updated_at: string;
@@ -114,6 +115,19 @@ export interface FeedItem extends Item {
   reviews: Review[];
   /** Shortlists this item belongs to. */
   shortlist_ids: string[];
+  /** v1.3: number of comments in the item's thread, and when the latest was posted. */
+  comment_count: number;
+  last_comment_at: string | null;
+}
+
+/** v1.3: one message in an item's comment thread. Either member may post. */
+export interface Comment {
+  id: string;
+  item_id: string;
+  space_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
 }
 
 export type FeedFilter =
@@ -171,7 +185,7 @@ export interface CleanupResponse {
 export interface PushPayload {
   title: string;
   body: string;
-  url: '/' | '/feed' | '/list';
+  url: '/' | '/feed' | '/list' | `/item/${string}`;
 }
 
 // ---- RPC shapes (CONTRACTS.md §4) ----

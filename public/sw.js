@@ -11,8 +11,9 @@ self.addEventListener('push', (event) => {
   } catch {
     if (event.data) data.body = event.data.text();
   }
-  const allowed = ['/', '/feed', '/list'];
-  const url = allowed.includes(data.url) ? data.url : '/';
+  // CONTRACTS v1.3: '/', '/feed', '/list' or '/item/{uuid}'.
+  const ITEM = /^\/item\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const url = ['/', '/feed', '/list'].includes(data.url) || ITEM.test(data.url) ? data.url : '/';
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,

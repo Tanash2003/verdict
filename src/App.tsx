@@ -5,6 +5,7 @@ import { Archive } from './features/list/Archive.tsx';
 import { ListView } from './features/list/ListView.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { Pair } from './features/onboarding/Pair.tsx';
+import { checkPush } from './features/push/PushBanner.tsx';
 import { SessionProvider, useSessionState } from './features/session/session.tsx';
 import { Settings } from './features/settings/Settings.tsx';
 import { Shortlists } from './features/shortlists/Shortlists.tsx';
@@ -29,6 +30,10 @@ function Redirect({ to }: { to: string }) {
 function Shell() {
   const { state, refresh } = useSessionState();
   const { pathname } = useLocation();
+  const signedInMember = state.status === 'ready' && !!state.member;
+
+  // Re-save this device's push subscription on start (foreground is handled in PushBanner.tsx).
+  useEffect(() => { if (signedInMember) void checkPush(); }, [signedInMember]);
 
   if (state.status === 'loading') return <Spinner />;
   if (state.status === 'error') return <ErrorState message={state.message} onRetry={refresh} />;

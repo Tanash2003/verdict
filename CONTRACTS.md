@@ -316,6 +316,20 @@ Output JSON schema (every field required, nullable where shown):
 ## Changelog
 
 - v1 (2026-12-01): initial contracts.
+- v1.3 (2026-12-03), from two days of real use:
+  - **Comment threads (§2, new table):** `comments`. Columns:
+    - `id uuid pk default gen_random_uuid()`
+    - `item_id uuid not null references items on delete cascade`
+    - `space_id uuid not null default my_space_id()`
+    - `author_id uuid not null default auth.uid() references members(user_id)`
+    - `body text not null`, 1 to 1000 characters after trimming
+    - `created_at timestamptz default now()`
+    - `notified_at timestamptz`
+
+    Index on `(item_id, created_at)`. RLS: space members can select and insert, with `author_id = auth.uid()` and the item in their space. Authors can delete their own comments. There is no update. Either member can comment on any item, the adder included. Existing non-empty `reviews.comment` values move into `comments` (author = the reviewer, `created_at` = the review's `updated_at`, `notified_at = now()`). After that `reviews.comment` is deprecated: clients stop reading and writing it. `get_feed` rows gain `comment_count int` and `last_comment_at timestamptz`.
+  - **Comment notifications (§8.4):** per space, once the newest of a member's un-notified comments is more than 2 minutes old, send the other member one push. One comment: title `Verdict`, body `"{name}: {first 80 chars}"`. Several: `"{n} new comments from {name}"`. Then set `notified_at`. Push `url` may now also be `/item/{uuid}` (one item) as well as `/`, `/feed` or `/list`.
+  - **Push subscriptions (§4, new RPC):** `save_push_subscription(p_endpoint text, p_p256dh text, p_auth text) returns void`. It upserts on `endpoint`, re-points `user_id` to the caller and refreshes the keys, so a reinstall or re-subscribe never leaves the device attached to an old user. Clients call it instead of inserting directly.
+  - **Uploads (§8.1 client side, no server change):** the picker sends one image per request, sequentially, so each finished image is saved even if iOS suspends the app. Images not yet sent are kept in IndexedDB and resume automatically when the app returns to the foreground or next opens. The progress line says to keep Verdict open.
 - v1.2 (2026-12-01), from Tanash's phone test:
   - **Links (§6, §8.3):** `link` sets `link_suggested` only on a confident match. A confident match is on the store's domain, the title contains the brand and nearly all of the product name's significant words, and the price matches when the result shows one. Generic names with no price evidence do not count. Otherwise `link_suggested` stays null and "Open in app" uses the store's search results. `openLink` no longer needs `link_confirmed`, and the "Is this the right product?" check is removed. Store search uses `searchQuery()` (brand plus the first 6 words of the name). Savana search is `savana.com/search/result/<q>`.
   - **To review (§4):** for a member whose role is `reviewer`, "unreviewed" includes items they added themselves. For an `adder`, it still excludes their own items. This applies to `get_feed`, `item_counts` and the queue-cleared logic.

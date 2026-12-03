@@ -9,28 +9,35 @@ export async function getFeed(filter: FeedFilter): Promise<FeedItem[]> {
     if (error.message.includes('bad_filter')) throw new Error('That filter link is broken.');
     throw new Error(error.message);
   }
-  return ((data ?? []) as FeedItem[]).map(i => ({ ...i, reviews: i.reviews ?? [], shortlist_ids: i.shortlist_ids ?? [] }));
+  return ((data ?? []) as FeedItem[]).map(i => ({
+    ...i, reviews: i.reviews ?? [], shortlist_ids: i.shortlist_ids ?? [],
+    comment_count: i.comment_count ?? 0, last_comment_at: i.last_comment_at ?? null,
+  }));
 }
 
 /** Single item, including archived ones (get_feed has no by-id filter). */
 export async function getItem(id: string): Promise<FeedItem | null> {
-  const [item, reviews, sl] = await Promise.all([
+  const [item, reviews, sl, comments] = await Promise.all([
     supabase.from('items').select('*').eq('id', id).maybeSingle(),
     supabase.from('reviews').select('*').eq('item_id', id),
     supabase.from('shortlist_items').select('shortlist_id').eq('item_id', id),
+    supabase.from('comments').select('created_at').eq('item_id', id).order('created_at', { ascending: false }),
   ]);
+  const thread = (comments.data ?? []) as { created_at: string }[];
   if (item.error) throw new Error(item.error.message);
   if (!item.data) return null;
   return {
     ...(item.data as Item),
     reviews: (reviews.data ?? []) as Review[],
     shortlist_ids: ((sl.data ?? []) as { shortlist_id: string }[]).map(r => r.shortlist_id),
+    comment_count: thread.length,
+    last_comment_at: thread[0]?.created_at ?? null,
   };
 }
 
 export async function saveReview(
   itemId: string, reviewerId: string,
-  r: { verdict: Verdict; reasons: ReasonChip[]; comment: string | null },
+  r: { verdict: Verdict; reasons: ReasonChip[] },
 ): Promise<Review> {
   const { data, error } = await supabase.from('reviews')
     .upsert({ item_id: itemId, reviewer_id: reviewerId, ...r }, { onConflict: 'item_id,reviewer_id' })

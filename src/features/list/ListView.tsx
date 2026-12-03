@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Category, FeedItem, ItemStatus, StoreId, Verdict } from '../../shared/types.ts';
 import { AddButton } from '../../ui/AddButton.tsx';
+import { UploadStatus } from '../../ui/UploadStatus.tsx';
 import { categoryLabel, feedHref, formatPrice, storeLabel } from '../../ui/format.ts';
 import { Link } from '../../ui/router.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
 import { getFeed, itemVerdict, setItemStatus } from '../feed/api.ts';
 import { useSignedUrls } from '../feed/signedUrls.ts';
+import { PushBanner } from '../push/PushBanner.tsx';
 import { useSession } from '../session/session.tsx';
 
 const GROUPS: { v: Verdict | 'pending'; label: string }[] = [
@@ -60,6 +62,9 @@ export function ListView() {
           <AddButton onAdded={load} />
         </div>
       </header>
+
+      <UploadStatus onSettled={load} />
+      <PushBanner />
 
       {(stores.length > 1 || cats.length > 1) && (
         <div className="filter-chips">

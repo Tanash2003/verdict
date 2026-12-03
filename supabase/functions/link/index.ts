@@ -5,6 +5,7 @@ import { isServiceRole } from '../_shared/internal.ts'; // backend-owned; needs 
 import { STORES } from '../_shared/types.ts';
 import type { InternalJobRequest, InternalJobResponse, StoreId } from '../_shared/types.ts';
 import { decodeImage, encodeJpeg, fitWidth, sniff } from '../ingest/image.ts';
+import { pickConfident, type SerperOrganic } from './match.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -24,20 +25,11 @@ const json = (body: unknown, status = 200) =>
 
 type Row = {
   id: string; space_id: string; link_url: string | null; link_suggested: string | null; link_confirmed: boolean;
-  store: StoreId | null; brand: string | null; product_name: string | null; step_attempts: number;
+  store: StoreId | null; brand: string | null; product_name: string | null; price_inr: number | null;
+  extraction_raw: { mrp_inr?: number | null } | null; step_attempts: number;
 };
 
-/** True if `url` is on the store's domain ("zara.com/in" also requires the /in path). */
-function onDomain(url: string, domain: string): boolean {
-  try {
-    const u = new URL(url);
-    const [host, ...path] = domain.split('/');
-    const hostOk = u.hostname === host || u.hostname.endsWith(`.${host}`);
-    return hostOk && (path.length === 0 || u.pathname.startsWith(`/${path.join('/')}`));
-  } catch { return false; }
-}
-
-async function serperTop(q: string, domain: string): Promise<string | null> {
+async function serperSearch(q: string): Promise<SerperOrganic[]> {
   const r = await fetch('https://google.serper.dev/search', {
     method: 'POST',
     headers: { 'X-API-KEY': SERPER_KEY, 'Content-Type': 'application/json' },
@@ -45,8 +37,8 @@ async function serperTop(q: string, domain: string): Promise<string | null> {
     signal: AbortSignal.timeout(10_000),
   });
   if (!r.ok) throw new Error(`serper ${r.status}`);
-  const data = await r.json() as { organic?: { link?: string }[] };
-  return (data.organic ?? []).map(o => o.link).find((l): l is string => !!l && onDomain(l, domain)) ?? null;
+  const data = await r.json() as { organic?: SerperOrganic[] };
+  return data.organic ?? [];
 }
 
 async function readCapped(r: Response, max: number): Promise<Uint8Array | null> {
@@ -105,7 +97,7 @@ async function fetchOg(row: Row, pageUrl: string): Promise<string> {
 
 async function linkOne(id: string): Promise<boolean> {
   const { data: row, error } = await db.from('items')
-    .select('id, space_id, link_url, link_suggested, link_confirmed, store, brand, product_name, step_attempts')
+    .select('id, space_id, link_url, link_suggested, link_confirmed, store, brand, product_name, price_inr, extraction_raw, step_attempts')
     .eq('id', id).maybeSingle<Row>();
   if (error) throw error;
   if (!row) return true;
@@ -120,9 +112,16 @@ async function linkOne(id: string): Promise<boolean> {
     patch.link_status = 'skipped';
   } else if (q && domain) {
     try {
-      // Contract query first; the exact-phrase match misses often, so fall back to a loose query.
-      const hit = await serperTop(`"${q}" site:${domain}`, domain) ?? await serperTop(`${q} site:${domain}`, domain);
-      patch.link_suggested = hit;
+      // CONTRACTS v1.2: only a confident match becomes link_suggested; otherwise null and the
+      // client opens store search. Exact-phrase query first, then a loose one.
+      const target = {
+        brand: row.brand, product_name: row.product_name, price_inr: row.price_inr,
+        mrp_inr: row.extraction_raw?.mrp_inr ?? null, domain,
+      };
+      let verdict = pickConfident(await serperSearch(`"${q}" site:${domain}`), target);
+      if (!verdict.url) verdict = pickConfident(await serperSearch(`${q} site:${domain}`), target);
+      console.log('link match', id, verdict.url ? 'kept' : 'none', verdict.reason);
+      patch.link_suggested = verdict.url;
       patch.link_status = 'done';
     } catch (e) {
       ok = false;

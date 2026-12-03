@@ -26,3 +26,15 @@ export function decodeFilter(raw: string | null): FeedFilter | null {
 }
 
 export const feedHref = (f: FeedFilter) => `/feed?filter=${encodeFilter(f)}`;
+
+/** "now", "5m", "3h", "2d", then "30 Nov". */
+export function relativeTime(iso: string, now = Date.now()): string {
+  const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
+  if (s < 60) return 'now';
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
+  return shortDate(iso);
+}
+
+export const commentCountLabel = (n: number) => (n === 0 ? 'Comment' : n === 1 ? '1 comment' : `${n} comments`);
