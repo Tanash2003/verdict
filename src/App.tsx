@@ -29,7 +29,7 @@ function Redirect({ to }: { to: string }) {
 
 function Shell() {
   const { state, refresh } = useSessionState();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const signedInMember = state.status === 'ready' && !!state.member;
 
   // Re-save this device's push subscription on start (foreground is handled in PushBanner.tsx).
@@ -64,7 +64,7 @@ function Shell() {
   return (
     <div className="app">
       <main className="app-main">{screen}</main>
-      {tabs && <TabBar pathname={pathname} />}
+      {tabs && <TabBar pathname={pathname} fromList={search.has('start')} />}
     </div>
   );
 }
@@ -76,11 +76,12 @@ const TABS = [
   { to: '/settings', label: 'Settings', icon: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M4 12h2 M18 12h2 M12 4v2 M12 18v2' },
 ];
 
-function TabBar({ pathname }: { pathname: string }) {
+function TabBar({ pathname, fromList }: { pathname: string; fromList: boolean }) {
   return (
     <nav className={`tabbar ${pathname === '/feed' ? 'dark' : ''}`}>
       {TABS.map(t => {
-        const on = pathname === t.to || (t.to === '/list' && pathname === '/archive');
+        const listish = pathname === '/archive' || (pathname === '/feed' && fromList);
+        const on = t.to === '/list' ? pathname === '/list' || listish : pathname === t.to && !listish;
         return (
           <Link key={t.to} to={t.to} replace className={`tab ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined}>
             <svg viewBox="0 0 24 24" aria-hidden><path d={t.icon} /></svg>

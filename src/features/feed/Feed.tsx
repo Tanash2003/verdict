@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { STORES } from '../../shared/stores.ts';
-import type { FeedFilter, FeedItem, Shortlist } from '../../shared/types.ts';
+import type { FeedFilter, FeedItem, ItemStatus, Shortlist } from '../../shared/types.ts';
 import { categoryLabel, decodeFilter, feedHref } from '../../ui/format.ts';
-import { navigate, useLocation } from '../../ui/router.tsx';
+import { goBack, navigate, useLocation } from '../../ui/router.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { UploadStatus } from '../../ui/UploadStatus.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
+import { toast } from '../../ui/toast.tsx';
+import { orderByIds, readReelState } from '../list/reel.ts';
 import { PushBanner } from '../push/PushBanner.tsx';
 import { useSession } from '../session/session.tsx';
-import { getFeed, listShortlists } from './api.ts';
+import { getFeed, listShortlists, restoreItem, setItemStatus } from './api.ts';
 import { ItemCard } from './ItemCard.tsx';
 import { useSignedUrls } from './signedUrls.ts';
 
@@ -20,6 +22,10 @@ export function Feed() {
   const filter: FeedFilter = decodeFilter(search.get('filter'))
     ?? (member.role === 'reviewer' ? { kind: 'unreviewed' } : { kind: 'all' });
   const filterKey = JSON.stringify(filter);
+  // Opened from a List group or the Archive: start at that item, scoped to the list's own order.
+  const start = search.get('start');
+  const fromList = !!start;
+  const pendingStart = useRef<string | null>(null);
 
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,18 +38,30 @@ export function Feed() {
     setError(null);
     setItems(null);
     try {
-      setItems(await getFeed(JSON.parse(filterKey) as FeedFilter));
-      setIndex(0);
-      scroller.current?.scrollTo({ top: 0 });
+      const fetched = await getFeed(JSON.parse(filterKey) as FeedFilter);
+      const reel = start ? readReelState() : null;
+      const list = reel ? orderByIds(fetched, reel.ids) : fetched;
+      const at = start ? Math.max(0, list.findIndex(i => i.id === start)) : 0;
+      pendingStart.current = String(at);
+      setIndex(at);
+      setItems(list);
     } catch (e) { setError((e as Error).message); }
-  }, [filterKey]);
+  }, [filterKey, start]);
+
+  // Jump to the starting card once the reel has rendered.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el || !items || pendingStart.current == null) return;
+    el.scrollTop = Number(pendingStart.current) * el.clientHeight;
+    pendingStart.current = null;
+  }, [items]);
 
   useEffect(() => { void load(); }, [load]);
 
   // Coming back to the app: append anything new without disturbing the current card.
   useEffect(() => {
     const onVis = async () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || fromList) return;
       try {
         const fresh = await getFeed(JSON.parse(filterKey) as FeedFilter);
         setItems(cur => {
@@ -56,7 +74,7 @@ export function Feed() {
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [filterKey]);
+  }, [filterKey, fromList]);
 
   useEffect(() => {
     const f = JSON.parse(filterKey) as FeedFilter;
@@ -77,17 +95,44 @@ export function Feed() {
 
   const update = (next: FeedItem) => setItems(cur => cur?.map(i => (i.id === next.id ? next : i)) ?? null);
 
-  const label = filterLabel(filter, shortlistName);
+  // Bought / Drop / Restore for the current card when browsing a List group or the Archive.
+  const current = items?.[index];
+  async function setStatus(it: FeedItem, status: ItemStatus) {
+    const restoring = status === 'active';
+    update(restoring ? { ...it, status, archived_at: null, reviews: [] } : { ...it, status });
+    try {
+      if (restoring) await restoreItem(it.id); else await setItemStatus(it.id, status);
+      toast(restoring ? 'Back in the list as Pending' : status === 'bought' ? 'Marked bought' : 'Dropped');
+    } catch (e) { update(it); toast((e as Error).message); }
+  }
+
+  const label = fromList ? readReelState()?.label ?? filterLabel(filter, shortlistName) : filterLabel(filter, shortlistName);
   const total = items?.length ?? 0;
   const reviewedHere = items?.filter(i => i.reviews.some(r => r.reviewer_id === userId)).length ?? 0;
 
   return (
     <div className="feed">
       <header className="feed-top">
-        <button className="pill" onClick={() => setFilterOpen(true)} aria-haspopup="dialog">
-          {label} <span aria-hidden>▾</span>
-        </button>
-        {items && total > 0 && index < total && (
+        {fromList ? (
+          <button className="pill" onClick={() => goBack('/list')}>‹ {label}</button>
+        ) : (
+          <button className="pill" onClick={() => setFilterOpen(true)} aria-haspopup="dialog">
+            {label} <span aria-hidden>▾</span>
+          </button>
+        )}
+        {fromList && current ? (
+          current.status === 'active' ? (
+            <span className="pill-group">
+              <button className="pill" onClick={() => setStatus(current, 'bought')}>Bought</button>
+              <button className="pill" onClick={() => setStatus(current, 'dropped')}>Drop</button>
+            </span>
+          ) : (
+            <span className="pill-group">
+              <span className="pill pill-quiet">{current.status === 'bought' ? 'Bought' : 'Dropped'}</span>
+              <button className="pill" onClick={() => setStatus(current, 'active')}>Restore</button>
+            </span>
+          )
+        ) : items && total > 0 && index < total && (
           <span className="pill pill-quiet">
             {filter.kind === 'unreviewed' ? `${total - reviewedHere} left` : `${index + 1} / ${total}`}
           </span>
@@ -114,7 +159,7 @@ export function Feed() {
               </div>
             ))}
             <div className="reel-slot">
-              <EndCard filter={filter} empty={total === 0} />
+              <EndCard filter={filter} empty={total === 0} fromList={fromList} />
             </div>
           </div>
         )}
@@ -124,7 +169,15 @@ export function Feed() {
   );
 }
 
-function EndCard({ filter, empty }: { filter: FeedFilter; empty: boolean }) {
+function EndCard({ filter, empty, fromList }: { filter: FeedFilter; empty: boolean; fromList: boolean }) {
+  if (fromList) {
+    return (
+      <div className="end-card">
+        <h2>That’s everything</h2>
+        <button className="btn" onClick={() => goBack('/list')}>Back</button>
+      </div>
+    );
+  }
   if (filter.kind === 'unreviewed') {
     return (
       <div className="end-card">

@@ -5,9 +5,9 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(l => l());
 if (typeof window !== 'undefined') window.addEventListener('popstate', emit);
 
-export function navigate(to: string, opts: { replace?: boolean } = {}) {
-  if (to === location.pathname + location.search) return;
-  history[opts.replace ? 'replaceState' : 'pushState'](null, '', to);
+export function navigate(to: string, opts: { replace?: boolean; state?: unknown } = {}) {
+  if (to === location.pathname + location.search && opts.state === undefined) return;
+  history[opts.replace ? 'replaceState' : 'pushState'](opts.state ?? null, '', to);
   emit();
 }
 

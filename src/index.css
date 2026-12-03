@@ -248,6 +248,9 @@ img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
 .grid { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
 .grid-cell { display: flex; flex-direction: column; gap: 2px; text-decoration: none; position: relative; min-width: 0; }
 .grid-cell .thumb { width: 100%; height: auto; aspect-ratio: 3 / 4; }
+button.row-main, button.grid-cell { background: none; border: 0; color: inherit; text-align: left; font: inherit; width: 100%; }
+button.row-main { padding: 8px 0; }
+button.grid-cell { padding: 0; }
 .grid-cell .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .badge { position: absolute; top: 6px; left: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 8px; background: rgba(0,0,0,.6); color: #fff; }
 .badge.bought { background: #2f6b4f; }

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { Category, FeedItem, ItemStatus, StoreId, Verdict } from '../../shared/types.ts';
 import { AddButton } from '../../ui/AddButton.tsx';
 import { UploadStatus } from '../../ui/UploadStatus.tsx';
-import { categoryLabel, feedHref, formatPrice, storeLabel } from '../../ui/format.ts';
+import { categoryLabel, formatPrice, storeLabel } from '../../ui/format.ts';
 import { Link } from '../../ui/router.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
@@ -10,6 +10,10 @@ import { getFeed, itemVerdict, setItemStatus } from '../feed/api.ts';
 import { useSignedUrls } from '../feed/signedUrls.ts';
 import { PushBanner } from '../push/PushBanner.tsx';
 import { useSession } from '../session/session.tsx';
+import { openReel, restoreScroll } from './reel.ts';
+
+// Survives the trip to the reel and back, so the list reappears as it was (items, chips, scroll).
+const memo: { items: FeedItem[] | null; store: StoreId | null; category: Category | null } = { items: null, store: null, category: null };
 
 const GROUPS: { v: Verdict | 'pending'; label: string }[] = [
   { v: 'yes', label: 'Approved' },
@@ -19,10 +23,12 @@ const GROUPS: { v: Verdict | 'pending'; label: string }[] = [
 
 export function ListView() {
   const { reviewer } = useSession();
-  const [items, setItems] = useState<FeedItem[] | null>(null);
+  const [items, setItems] = useState<FeedItem[] | null>(memo.items);
   const [error, setError] = useState<string | null>(null);
-  const [store, setStore] = useState<StoreId | null>(null);
-  const [category, setCategory] = useState<Category | null>(null);
+  const [store, setStore] = useState<StoreId | null>(memo.store);
+  const [category, setCategory] = useState<Category | null>(memo.category);
+  useEffect(() => { memo.items = items; memo.store = store; memo.category = category; }, [items, store, category]);
+  useLayoutEffect(() => { restoreScroll('/list'); }, []);
 
   const load = useCallback(async () => {
     setError(null);
@@ -95,12 +101,14 @@ export function ListView() {
             <section key={g.v} className="group">
               <div className="group-head">
                 <h2>{g.label} <span className="muted">{rows.length}</span></h2>
-                <Link className="btn-link" to={feedHref({ kind: 'verdict', verdict: g.v })}>View as reel</Link>
               </div>
               <ul className="rows">
                 {rows.map(i => (
                   <li key={i.id} className="row">
-                    <Link to={`/item/${i.id}`} className="row-main">
+                    <button
+                      className="row-main"
+                      onClick={() => openReel({ kind: 'verdict', verdict: g.v }, i.id, rows.map(r => r.id), g.label)}
+                    >
                       <Thumb src={getUrl(i.thumb_path)} />
                       <span className="row-text">
                         <span className="row-title">{i.brand ?? i.product_name ?? 'Saved item'}</span>
@@ -108,7 +116,7 @@ export function ListView() {
                           {[formatPrice(i.price_inr), storeLabel(i.store)].filter(Boolean).join(' · ') || ' '}
                         </span>
                       </span>
-                    </Link>
+                    </button>
                     <div className="row-actions">
                       <button className="btn btn-sm" onClick={() => archive(i, 'bought')}>Bought</button>
                       <button className="btn btn-sm btn-quiet" onClick={() => archive(i, 'dropped')}>Drop</button>

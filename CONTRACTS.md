@@ -316,6 +316,7 @@ Output JSON schema (every field required, nullable where shown):
 ## Changelog
 
 - v1 (2026-12-01): initial contracts.
+- v1.4 (2026-12-03): **§10** `/feed` takes `start=<item id>`, which opens the reel scrolled to that item. Tapping a List or Archive thumbnail opens `/feed?filter=<group filter>&start=<id>`: `{kind:'verdict', verdict}` per List group, `{kind:'archive'}` for the Archive. The List's exact ordered ids, with store/category chips applied, travel in `history.state`. Without that state the reel shows the whole group. "View as reel" is removed. `/item/:id` stays for notifications and direct links.
 - v1.3 (2026-12-03), from two days of real use:
   - **Comment threads (§2, new table):** `comments`. Columns:
     - `id uuid pk default gen_random_uuid()`
