@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from '../../ui/toast.tsx';
 import { isIOS } from '../push/push.ts';
 
@@ -6,63 +6,118 @@ import { isIOS } from '../push/push.ts';
 const BROWSER_OK = 'verdict-browser-ok';
 export const browserAllowed = () => sessionStorage.getItem(BROWSER_OK) === '1';
 
-// In-app browsers (Instagram, Facebook, LINE…) can't add to the Home Screen.
-const inAppBrowser = () => /Instagram|FBAN|FBAV|Line\/|WhatsApp/i.test(navigator.userAgent);
+type Platform = 'safari' | 'ios_chrome' | 'in_app' | 'android' | 'desktop';
+
+function platform(): Platform {
+  // Dev only: /?as=safari|ios_chrome|in_app|android|desktop previews each version in a desktop browser.
+  const forced = import.meta.env.DEV ? new URLSearchParams(location.search).get('as') : null;
+  if (forced) return forced as Platform;
+  const ua = navigator.userAgent;
+  if (isIOS()) {
+    // In-app browsers (Instagram, Facebook, WhatsApp…) can't add to the Home Screen.
+    if (/Instagram|FBAN|FBAV|Line\/|WhatsApp/i.test(ua)) return 'in_app';
+    return /CriOS/.test(ua) ? 'ios_chrome' : 'safari';
+  }
+  return /Android/i.test(ua) ? 'android' : 'desktop';
+}
 
 /**
- * Install first: opened in a browser with no space yet, Verdict shows only how to install it.
- * The name, space and pairing happen in the installed app, because the installed app on iPhone
- * doesn't share sign-in with Safari, and setting up in Safari would strand the account there.
+ * Install first (CONTRACTS v1.6; design in ux/REVIEW.md "Proposed design: the setup page in Safari").
+ * Opened in a browser with no space yet, Verdict shows only how to install it. Naming, the space
+ * and pairing happen in the installed app, which on iPhone doesn't share sign-in with Safari.
+ * Version A (no code) explains Verdict; version B (/?code=) leads with the invite code.
  */
 export function Install({ onContinue }: { onContinue: () => void }) {
   const [code] = useState(() => new URLSearchParams(location.search).get('code')?.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) ?? '');
-  const ios = isIOS();
+  const [copied, setCopied] = useState(false);
+  const p = platform();
+  const invited = code.length === 6;
 
-  async function copy(text: string, done: string) {
-    try { await navigator.clipboard.writeText(text); toast(done); }
-    catch { toast('Copy failed. Press and hold to copy.'); }
+  async function copyCode() {
+    try { await navigator.clipboard.writeText(code); setCopied(true); }
+    catch { toast('Copy failed. Press and hold the code to copy it.'); }
+  }
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(location.href); toast('Link copied'); }
+    catch { toast('Copy failed. Press and hold the address to copy it.'); }
   }
 
+  const steps: ReactNode = p === 'in_app' ? (
+    <>
+      <p>This app can’t install Verdict. Tap <strong>⋯</strong> or the share icon, then <strong>Open in Safari</strong> (or Open in browser), and follow the steps there.</p>
+      <button className="btn" onClick={copyLink}>Copy link</button>
+    </>
+  ) : p === 'android' ? (
+    <>
+      <p>Open your browser’s menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>, then open Verdict from there.</p>
+      <ContinueLink onContinue={onContinue} />
+    </>
+  ) : p === 'desktop' ? (
+    <>
+      <p>Verdict is made for your phone. Open this link on your phone.</p>
+      <ContinueLink onContinue={onContinue} />
+    </>
+  ) : (
+    <ol className="steps">
+      <li>
+        {p === 'ios_chrome'
+          ? <>Tap <strong>Share</strong> <ShareGlyph /> at the top right, next to the address.</>
+          : <>Tap <strong>Share</strong> <ShareGlyph /> at the bottom of Safari. If you see <strong>⋯</strong>, tap that first.</>}
+      </li>
+      <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+      <li>Open <strong>Verdict</strong> from your Home Screen {invited ? 'and paste your code there.' : 'to set up.'}</li>
+    </ol>
+  );
+
+  const stepsTitle = p === 'in_app' ? 'First, open this in Safari'
+    : p === 'android' ? 'Install Verdict'
+    : p === 'desktop' ? 'Open it on your phone'
+    : invited ? 'Then add Verdict to your Home Screen' : 'Add Verdict to your Home Screen';
+
   return (
-    <div className="page page-narrow onboarding">
-      <div className="brand-mark" aria-hidden>V</div>
-      <h1 className="title">Verdict</h1>
-      <p className="muted center">Save it. Get a yes or no. Decide.</p>
+    <div className="page page-narrow onboarding install">
+      <header className="install-head">
+        <div className="brand-mark small" aria-hidden>V</div>
+        <h1 className="title">Verdict</h1>
+        {!invited && <p className="muted center">Save it. Get a yes or no. Decide.</p>}
+      </header>
 
-      {code && (
+      {invited ? (
         <section className="card-section">
-          <p>Your pairing code. Copy it now. You’ll paste it in the app.</p>
-          <button className="pair-code" onClick={() => copy(code, 'Code copied')} aria-label="Copy pairing code">{code}</button>
-          <p className="muted small center">Tap to copy</p>
-        </section>
-      )}
-
-      {ios && inAppBrowser() ? (
-        <section className="card-section">
-          <p className="step-no">First, open this in Safari</p>
-          <p>This app can’t install Verdict. Tap <strong>⋯</strong> or the share icon, then <strong>Open in Safari</strong>.</p>
-          <button className="btn btn-lg" onClick={() => copy(location.href, 'Link copied')}>Copy the link</button>
-        </section>
-      ) : ios ? (
-        <section className="card-section">
-          <p className="step-no">Add Verdict to your Home Screen</p>
-          <ol className="steps">
-            <li>Tap <strong>Share</strong> <ShareGlyph /> in Safari. If you don’t see it, tap <strong>⋯</strong> first.</li>
-            <li>Scroll and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
-            <li>Open <strong>Verdict</strong> from your Home Screen. You’ll set up there.</li>
-          </ol>
-          <p className="muted small">Setting up here in Safari won’t carry over to the app, so it starts in the app.</p>
+          <p className="step-no">You’ve been invited</p>
+          <p className="pair-code" aria-label={`Pairing code ${code.split('').join(' ')}`}>{code}</p>
+          <button className="btn btn-primary btn-lg" onClick={copyCode}>{copied ? 'Copied ✓' : 'Copy code'}</button>
+          <p className="muted small center">You’ll paste it when Verdict opens.</p>
         </section>
       ) : (
-        <section className="card-section">
-          <p className="step-no">Install Verdict</p>
-          <p>Open your browser’s menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>, then open Verdict from there.</p>
-          <button className="btn-link" onClick={() => { sessionStorage.setItem(BROWSER_OK, '1'); onContinue(); }}>
-            Continue in this browser
-          </button>
+        <section className="how">
+          <p className="step-no">How it works</p>
+          <ol className="how-list">
+            <li>Screenshot things you might buy.</li>
+            <li>Your person says yes or no in two taps.</li>
+            <li>You decide: bought or dropped.</li>
+          </ol>
         </section>
       )}
+
+      <section className="card-section">
+        <p className="step-no">{stepsTitle}</p>
+        {steps}
+      </section>
+
+      <p className="muted small center">
+        {invited ? 'How it works: screenshot it, get a yes or no, decide.'
+          : 'Verdict runs from your Home Screen, so your setup stays saved there.'}
+      </p>
     </div>
+  );
+}
+
+function ContinueLink({ onContinue }: { onContinue: () => void }) {
+  return (
+    <button className="btn-link" onClick={() => { sessionStorage.setItem(BROWSER_OK, '1'); onContinue(); }}>
+      Continue in this browser
+    </button>
   );
 }
 
