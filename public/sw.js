@@ -21,6 +21,8 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       tag: `verdict:${url}`, // one notification per destination; a newer batch replaces the older
+      renotify: true, // without this, a replacement arrives silently (no sound or buzz)
+      silent: false,
       data: { url },
     }),
   );

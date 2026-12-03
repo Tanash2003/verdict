@@ -123,7 +123,8 @@ export async function sendPush(sub: PushSubscriptionKeys, payload: unknown, vapi
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
       TTL: '86400',
-      Urgency: 'normal',
+      // 'high' asks the push service (Apple's included) to deliver now rather than when convenient.
+      Urgency: 'high',
     },
     body,
   });
