@@ -117,7 +117,7 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange, openCo
         <div className="tool-row">
           {direct ? (
             <a className="tool" href={direct} target="_blank" rel="noopener noreferrer">{linkLabel}</a>
-          ) : <span className="tool disabled">Open in app</span>}
+          ) : <span className="tool disabled">Finding details…</span>}
           <button className={`tool ${item.shortlist_ids.length ? 'on' : ''}`} onClick={() => setSheet('shortlist')}>
             {item.shortlist_ids.length ? 'Shortlisted' : 'Shortlist'}
           </button>

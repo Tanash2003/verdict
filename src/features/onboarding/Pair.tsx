@@ -32,7 +32,7 @@ export function Pair() {
     const text = `Join me on Verdict. Open this on your iPhone in Safari, add it to your Home Screen, and use code ${code}: ${location.origin}/?code=${code}`;
     try {
       if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(code); toast('Code copied'); }
+      else { await navigator.clipboard.writeText(text); toast('Invite copied'); }
     } catch { /* cancelled */ }
   }
 

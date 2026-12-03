@@ -46,6 +46,15 @@ export function Onboarding() {
     navigate('/pair', { replace: true });
   });
 
+  // The Home Screen app opens without the link's ?code=, so the install screen asks people to copy it.
+  async function pasteCode() {
+    try {
+      const raw = await navigator.clipboard.readText();
+      const found = raw.toUpperCase().match(/\b[A-HJ-NP-Z2-9]{6}\b/);
+      if (found) setCode(found[0]); else setError('No code on the clipboard. Type it in instead.');
+    } catch { setError('Couldn’t read the clipboard. Type the code in instead.'); }
+  }
+
   const join = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
@@ -110,6 +119,9 @@ export function Onboarding() {
               autoCapitalize="characters" autoCorrect="off" spellCheck={false} inputMode="text"
             />
           </label>
+          {code.length !== 6 && (
+            <button type="button" className="btn" onClick={pasteCode}>Paste code</button>
+          )}
           <button className="btn btn-primary btn-lg" disabled={busy || code.length !== 6 || !nameOk}>
             {busy ? 'Joining…' : 'Join'}
           </button>

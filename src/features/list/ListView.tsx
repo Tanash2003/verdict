@@ -119,7 +119,7 @@ export function ListView() {
             <section key={g.v} className="group">
               <div className="group-head">
                 <h2>{g.label} <span className="muted">{rows.length}</span></h2>
-                {g.v === 'no' && <button className="btn btn-sm btn-quiet" onClick={() => dropAll(rows)}>Drop all</button>}
+                {g.v === 'no' && <button className="btn btn-sm btn-quiet" onClick={() => dropAll(rows)}>Drop all {rows.length}</button>}
               </div>
               <ul className="rows">
                 {rows.map(i => (

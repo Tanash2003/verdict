@@ -315,5 +315,6 @@ button.grid-cell { padding: 0; }
 }
 .feed-banners { position: absolute; z-index: 3; left: 12px; right: 12px; top: calc(var(--safe-top) + 50px); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .feed-banners > * { pointer-events: auto; }
+body.has-toast .feed-banners { visibility: hidden; }
 .feed .banner { background: #2a2a28; color: #f4f2ec; min-height: 44px; }
 .feed .banner .btn { background: #f4f2ec; color: #111; border: 0; }

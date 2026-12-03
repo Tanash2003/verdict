@@ -31,7 +31,7 @@ export function Install({ onContinue }: { onContinue: () => void }) {
 
       {code && (
         <section className="card-section">
-          <p>Your pairing code. You’ll need it in a moment.</p>
+          <p>Your pairing code. Copy it now. You’ll paste it in the app.</p>
           <button className="pair-code" onClick={() => copy(code, 'Code copied')} aria-label="Copy pairing code">{code}</button>
           <p className="muted small center">Tap to copy</p>
         </section>

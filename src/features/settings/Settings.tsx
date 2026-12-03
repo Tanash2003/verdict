@@ -25,7 +25,7 @@ export function Settings() {
   }
 
   async function rotate() {
-    if (!confirm('Make a new code? If the Shortcut already uses an old code, that one stops working.')) return;
+    if (!confirm('Make a code for the Shortcut? This replaces any code you made before.')) return;
     setBusy(true);
     const { data, error } = await supabase.rpc('rotate_upload_token');
     setBusy(false);

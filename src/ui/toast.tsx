@@ -21,6 +21,10 @@ export function Toaster() {
     const t = setTimeout(() => setMsg(null), msg.action ? 5000 : 2500);
     return () => clearTimeout(t);
   }, [msg]);
+  // While a message shows at the top, the upload/push banners under the top bar step aside.
+  useEffect(() => {
+    document.body.classList.toggle('has-toast', !!msg);
+  }, [msg]);
   if (!msg) return null;
   // On the dark reel and item screens the bottom is full of buttons, so messages go to the top.
   const top = /^\/(feed|item\/)/.test(location.pathname);
