@@ -136,7 +136,7 @@ img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 
 /* ---------- sheet ---------- */
-.sheet-backdrop { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vvh, 100dvh); z-index: 40; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; animation: fade .15s; }
+.sheet-backdrop { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vvh, 100dvh); max-height: 100dvh; z-index: 40; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; animation: fade .15s; }
 .sheet {
   width: 100%; max-height: calc(var(--vvh, 100dvh) - var(--safe-top) - 72px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--bg); color: var(--ink); border-radius: 18px 18px 0 0;
