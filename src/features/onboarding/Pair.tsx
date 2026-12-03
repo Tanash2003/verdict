@@ -29,7 +29,7 @@ export function Pair() {
 
   async function share() {
     if (!code) return;
-    const text = `Join me on Verdict with code ${code}: ${location.origin}`;
+    const text = `Join me on Verdict. Open this on your iPhone in Safari, add it to your Home Screen, and use code ${code}: ${location.origin}/?code=${code}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(code); toast('Code copied'); }
@@ -55,21 +55,19 @@ export function Pair() {
         )}
       </section>
 
-      <section className="card-section">
-        <p className="step-no">2 · Add to Home Screen</p>
-        {installed ? (
-          <p className="ok">Installed. You’re in the app.</p>
-        ) : (
+      {!installed && (
+        <section className="card-section">
+          <p className="step-no">2 · Add to Home Screen</p>
           <ol className="steps">
             <li>Tap <strong>Share</strong> <ShareGlyph /> in Safari’s toolbar.</li>
             <li>Scroll and tap <strong>Add to Home Screen</strong>.</li>
             <li>Open <strong>Verdict</strong> from your Home Screen and come back here.</li>
           </ol>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="card-section">
-        <p className="step-no">3 · Notifications</p>
+        <p className="step-no">{installed ? 2 : 3} · Notifications</p>
         <p className="muted small">
           {member.role === 'reviewer'
             ? 'One nudge when new things are waiting, never one per item.'

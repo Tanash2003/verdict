@@ -7,7 +7,7 @@ export function isStandalone(): boolean {
     || matchMedia('(display-mode: standalone)').matches;
 }
 
-const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent)
+export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

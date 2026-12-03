@@ -1,11 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { supabase } from './shared/supabase.ts';
 import { Feed } from './features/feed/Feed.tsx';
 import { ItemPage } from './features/item/ItemPage.tsx';
 import { Archive } from './features/list/Archive.tsx';
 import { ListView } from './features/list/ListView.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
+import { Install, browserAllowed } from './features/onboarding/Install.tsx';
 import { Pair } from './features/onboarding/Pair.tsx';
+import { isStandalone } from './features/push/push.ts';
 import { checkPush } from './features/push/PushBanner.tsx';
 import { SessionProvider, useSessionState } from './features/session/session.tsx';
 import { Settings } from './features/settings/Settings.tsx';
@@ -32,6 +34,7 @@ function Shell() {
   const { state, refresh } = useSessionState();
   const { pathname, search } = useLocation();
   const signedInMember = state.status === 'ready' && !!state.member;
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
 
   // Re-save this device's push subscription on start (foreground is handled in PushBanner.tsx).
   useEffect(() => { if (signedInMember) void checkPush(); }, [signedInMember]);
@@ -39,8 +42,12 @@ function Shell() {
   if (state.status === 'loading') return <Spinner />;
   if (state.status === 'error') return <ErrorState message={state.message} onRetry={refresh} />;
 
-  // No space yet: onboarding is the only screen.
-  if (!state.member) return pathname === '/onboarding' ? <Onboarding /> : <Redirect to="/onboarding" />;
+  // No space yet. In a browser tab, install first (CONTRACTS v1.6); in the installed app, onboarding is the only screen.
+  if (!state.member) {
+    if (!isStandalone() && !browserAllowed()) return <Install onContinue={rerender} />;
+    const code = search.get('code');
+    return pathname === '/onboarding' ? <Onboarding /> : <Redirect to={`/onboarding${code ? `?code=${encodeURIComponent(code)}` : ''}`} />;
+  }
 
   const role = state.member.role;
   const item = pathname.match(/^\/item\/([0-9a-f-]+)$/i);

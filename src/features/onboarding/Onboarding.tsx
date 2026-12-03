@@ -20,8 +20,10 @@ function friendly(msg: string) {
 export function Onboarding() {
   const { refresh } = useSessionState();
   const [name, setName] = useState('');
-  const [mode, setMode] = useState<Mode>('choose');
-  const [code, setCode] = useState('');
+  // A pairing link (/?code=ABC234) opens straight on "I have a code" with the code filled in.
+  const [linkCode] = useState(() => (new URLSearchParams(location.search).get('code') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
+  const [mode, setMode] = useState<Mode>(linkCode.length === 6 ? 'join' : 'choose');
+  const [code, setCode] = useState(linkCode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
