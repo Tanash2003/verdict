@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../../shared/supabase.ts';
 import type { RotateUploadTokenResult } from '../../shared/types.ts';
+import { navigate } from '../../ui/router.tsx';
 import { toast } from '../../ui/toast.tsx';
 import { usePairingCode } from '../onboarding/Pair.tsx';
 import { NotifyControl } from '../push/NotifyControl.tsx';
@@ -85,6 +86,8 @@ export function Settings() {
       <section className="card-section">
         <NotifyControl variant="toggle" />
       </section>
+
+      <button className="btn btn-lg" onClick={() => navigate('/welcome?replay=1')}>How Verdict works</button>
     </div>
   );
 }

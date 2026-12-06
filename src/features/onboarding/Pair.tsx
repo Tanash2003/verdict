@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../shared/supabase.ts';
 import { navigate } from '../../ui/router.tsx';
-import { toast } from '../../ui/toast.tsx';
 import { isStandalone } from '../push/push.ts';
 import { NotifyControl } from '../push/NotifyControl.tsx';
 import { useSession } from '../session/session.tsx';
+import { shareInvite } from './invite.ts';
 
 export function usePairingCode(spaceId: string) {
   const [code, setCode] = useState<string | null>(null);
@@ -27,14 +27,7 @@ export function Pair() {
     return () => clearInterval(t);
   }, [partner, refresh]);
 
-  async function share() {
-    if (!code) return;
-    const text = `Join me on Verdict. Open this on your iPhone in Safari, add it to your Home Screen, and use code ${code}: ${location.origin}/?code=${code}`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); toast('Invite copied'); }
-    } catch { /* cancelled */ }
-  }
+  const share = () => shareInvite(code);
 
   return (
     <div className="page page-narrow">
@@ -76,7 +69,7 @@ export function Pair() {
         <NotifyControl variant="button" />
       </section>
 
-      <button className="btn btn-lg" onClick={() => navigate('/', { replace: true })}>
+      <button className="btn btn-lg" onClick={() => navigate('/welcome', { replace: true })}>
         {installed ? 'Done' : 'Skip for now'}
       </button>
     </div>

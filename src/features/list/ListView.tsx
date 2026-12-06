@@ -10,6 +10,8 @@ import { getFeed, itemVerdict, setItemStatus } from '../feed/api.ts';
 import { useSignedUrls } from '../feed/signedUrls.ts';
 import { PushBanner } from '../push/PushBanner.tsx';
 import { useSession } from '../session/session.tsx';
+import { shareInvite } from '../onboarding/invite.ts';
+import { usePairingCode } from '../onboarding/Pair.tsx';
 import { openReel, restoreScroll } from './reel.ts';
 
 // Survives the trip to the reel and back, so the list reappears as it was (items, chips, scroll).
@@ -22,7 +24,8 @@ const GROUPS: { v: Verdict | 'pending'; label: string }[] = [
 ];
 
 export function ListView() {
-  const { reviewer } = useSession();
+  const { reviewer, partner, member } = useSession();
+  const code = usePairingCode(member.space_id);
   const [items, setItems] = useState<FeedItem[] | null>(memo.items);
   const [error, setError] = useState<string | null>(null);
   const [store, setStore] = useState<StoreId | null>(memo.store);
@@ -86,6 +89,13 @@ export function ListView() {
         </div>
       </header>
 
+      {/* No partner yet: nothing gets reviewed until someone joins (CONTRACTS v1.8). */}
+      {member.role === 'adder' && !partner && code && (
+        <div className="banner" role="status">
+          <span>Verdict needs a reviewer. Send them your code: <strong>{code}</strong></span>
+          <button className="btn btn-sm" onClick={() => void shareInvite(code)}>Share</button>
+        </div>
+      )}
       <UploadStatus onSettled={load} />
       <PushBanner />
 

@@ -11,7 +11,7 @@ export type SessionState =
   | { status: 'ready'; userId: string | null; member: Member | null; members: Member[] };
 
 interface Ctx { state: SessionState; refresh: () => Promise<void> }
-const SessionCtx = createContext<Ctx | null>(null);
+export const SessionCtx = createContext<Ctx | null>(null);
 
 async function load(): Promise<SessionState> {
   const { data: { session }, error } = await supabase.auth.getSession();

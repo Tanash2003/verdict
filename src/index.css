@@ -324,3 +324,17 @@ button.grid-cell { padding: 0; }
 body.has-toast .feed-banners { visibility: hidden; }
 .feed .banner { background: #2a2a28; color: #f4f2ec; min-height: 44px; }
 .feed .banner .btn { background: #f4f2ec; color: #111; border: 0; }
+
+/* ---------- first-run tutorial ---------- */
+.welcome { height: 100dvh; display: flex; flex-direction: column; padding: calc(var(--safe-top) + 8px) 24px calc(var(--safe-bottom) + 20px); }
+.welcome-top { display: flex; justify-content: flex-end; min-height: 44px; }
+.welcome-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; animation: fade .2s; }
+.welcome-icon { width: 104px; height: 104px; border-radius: 28px; background: var(--bg-elev); display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+.welcome-icon svg { width: 56px; height: 56px; stroke-width: 1.5; }
+.welcome-body .muted { font-size: 17px; line-height: 1.45; max-width: 320px; }
+.welcome-invite { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.welcome-invite .pair-code { margin: 0; }
+.welcome-foot { display: flex; flex-direction: column; gap: 18px; align-items: center; }
+.dots { display: flex; gap: 8px; }
+.dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.dots span.on { background: var(--ink); }

@@ -7,6 +7,7 @@ import { ListView } from './features/list/ListView.tsx';
 import { Onboarding } from './features/onboarding/Onboarding.tsx';
 import { Install, browserAllowed } from './features/onboarding/Install.tsx';
 import { Pair } from './features/onboarding/Pair.tsx';
+import { Welcome } from './features/onboarding/Welcome.tsx';
 import { isStandalone } from './features/push/push.ts';
 import { checkPush } from './features/push/PushBanner.tsx';
 import { SessionProvider, useSessionState } from './features/session/session.tsx';
@@ -58,6 +59,7 @@ function Shell() {
     case '/': return <Redirect to={role === 'reviewer' ? '/feed' : '/list'} />;
     case '/onboarding': return <Redirect to="/" />;
     case '/pair': return <Pair />;
+    case '/welcome': return <Welcome />;
     case '/feed': screen = <Feed />; break;
     case '/list': screen = <ListView />; break;
     case '/archive': screen = <Archive />; break;

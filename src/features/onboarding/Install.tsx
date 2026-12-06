@@ -14,9 +14,12 @@ function platform(): Platform {
   if (forced) return forced as Platform;
   const ua = navigator.userAgent;
   if (isIOS()) {
-    // In-app browsers (Instagram, Facebook, WhatsApp…) can't add to the Home Screen.
-    if (/Instagram|FBAN|FBAV|Line\/|WhatsApp/i.test(ua)) return 'in_app';
-    return /CriOS/.test(ua) ? 'ios_chrome' : 'safari';
+    // Only Safari and Chrome can add Verdict to the Home Screen. Everything else (Firefox, Edge,
+    // the Google app, and in-app browsers in Instagram, Gmail, WhatsApp…) gets "Open in Safari".
+    if (/CriOS/.test(ua)) return 'ios_chrome';
+    const notSafari = !/Safari\//.test(ua)
+      || /FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser|Instagram|FBAN|FBAV|Line\/|WhatsApp|Snapchat|LinkedInApp|Twitter|Telegram|Gmail/i.test(ua);
+    return notSafari ? 'in_app' : 'safari';
   }
   return /Android/i.test(ua) ? 'android' : 'desktop';
 }
@@ -44,8 +47,13 @@ export function Install({ onContinue }: { onContinue: () => void }) {
 
   const steps: ReactNode = p === 'in_app' ? (
     <>
-      <p>This app can’t install Verdict. Tap <strong>⋯</strong> or the share icon, then <strong>Open in Safari</strong> (or Open in browser), and follow the steps there.</p>
-      <button className="btn" onClick={copyLink}>Copy link</button>
+      <p>This browser can’t add Verdict to your Home Screen.</p>
+      <ol className="steps">
+        <li>Tap <strong>⋯</strong> or the share icon.</li>
+        <li>Tap <strong>Open in Safari</strong> (or Open in browser).</li>
+      </ol>
+      <button className="btn btn-primary btn-lg" onClick={copyLink}>Copy link</button>
+      <p className="muted small">No such option? Copy the link and paste it into Safari.</p>
     </>
   ) : p === 'android' ? (
     <>
@@ -69,7 +77,7 @@ export function Install({ onContinue }: { onContinue: () => void }) {
     </ol>
   );
 
-  const stepsTitle = p === 'in_app' ? 'First, open this in Safari'
+  const stepsTitle = p === 'in_app' ? 'Open this in Safari'
     : p === 'android' ? 'Install Verdict'
     : p === 'desktop' ? 'Open it on your phone'
     : invited ? 'Then add Verdict to your Home Screen' : 'Add Verdict to your Home Screen';
@@ -82,7 +90,8 @@ export function Install({ onContinue }: { onContinue: () => void }) {
         {!invited && <p className="muted center">Save it. Get a yes or no. Decide.</p>}
       </header>
 
-      {invited ? (
+      {/* In the wrong browser the copied link already carries the code, so one job: get to Safari. */}
+      {p === 'in_app' ? null : invited ? (
         <section className="card-section">
           <p className="step-no">You’ve been invited</p>
           <p className="pair-code" aria-label={`Pairing code ${code.split('').join(' ')}`}>{code}</p>
@@ -93,9 +102,9 @@ export function Install({ onContinue }: { onContinue: () => void }) {
         <section className="how">
           <p className="step-no">How it works</p>
           <ol className="how-list">
-            <li>Screenshot things you might buy.</li>
-            <li>Your person says yes or no in two taps.</li>
-            <li>You decide: bought or dropped.</li>
+            <li>Screenshot anything you’re thinking of buying.</li>
+            <li>A friend says yes or no.</li>
+            <li>You buy it or drop it.</li>
           </ol>
         </section>
       )}
