@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'reac
 import type { Category, FeedItem, ItemStatus, StoreId, Verdict } from '../../shared/types.ts';
 import { AddButton } from '../../ui/AddButton.tsx';
 import { UploadStatus } from '../../ui/UploadStatus.tsx';
-import { categoryLabel, formatPrice, itemTitle, storeLabel } from '../../ui/format.ts';
+import { categoryLabel, formatPrice, itemStoreName, itemTitle, storeLabel } from '../../ui/format.ts';
 import { Link } from '../../ui/router.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
@@ -171,7 +171,7 @@ function Row({ item: i, src, onOpen, onArchive }: {
           <span className="row-title">{itemTitle(i.brand, i.product_name)}</span>
           <span className="muted small">
             {progress && !progress.leaving ? progress.label
-              : [formatPrice(i.price_inr), storeLabel(i.store)].filter(Boolean).join(' · ') || ' '}
+              : [formatPrice(i.price_inr), itemStoreName(i)].filter(Boolean).join(' · ') || ' '}
           </span>
         </span>
       </button>

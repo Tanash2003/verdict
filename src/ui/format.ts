@@ -9,6 +9,16 @@ export const shortDate = (iso: string | Date) =>
 
 export const storeLabel = (s: StoreId | null) => (s && s !== 'other' ? STORES[s].label : null);
 
+/**
+ * The shop to show for an item (v1.11): the table's label for a known store, else the name the
+ * AI read off the screenshot ("Westside"). For Instagram, the shop's own name when it was read.
+ */
+export function itemStoreName(i: { store: StoreId | null; extraction_raw?: { store_name?: string | null } | null }): string | null {
+  const own = i.extraction_raw?.store_name ?? null;
+  if (!i.store || i.store === 'other' || i.store === 'instagram') return own ?? storeLabel(i.store);
+  return storeLabel(i.store);
+}
+
 /** Row title: "Zara · Linen shirt" (brand plus the first few words of the product name). */
 export function itemTitle(brand: string | null, productName: string | null): string {
   const name = (productName ?? '').replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 4).join(' ');

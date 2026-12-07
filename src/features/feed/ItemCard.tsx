@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { openLink } from '../../shared/stores.ts';
 import { REASON_CHIPS, type FeedItem, type Member, type ReasonChip, type Review, type Verdict } from '../../shared/types.ts';
-import { commentCountLabel, formatPrice, storeLabel } from '../../ui/format.ts';
+import { commentCountLabel, formatPrice, itemStoreName } from '../../ui/format.ts';
 import { toast } from '../../ui/toast.tsx';
 import { inProgress, itemStage } from '../../ui/progress.tsx';
 import { CommentThread } from '../comments/CommentThread.tsx';
@@ -70,10 +70,11 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange, openCo
   const direct = openLink(item);
   // A search (no product link) says so: "Find on Myntra" rather than promising the product page.
   const isSearch = !item.link_url && !item.link_suggested;
-  const linkLabel = isSearch ? (storeLabel(item.store) ? `Find on ${storeLabel(item.store)}` : 'Find online') : 'Open in app';
+  const storeName = itemStoreName(item);
+  const linkLabel = isSearch ? (storeName ? `Find on ${storeName}` : 'Find online') : 'Open in app';
 
   const price = formatPrice(item.price_inr);
-  const store = storeLabel(item.store);
+  const store = storeName;
   const meta = [item.brand, store && store.toLowerCase() !== item.brand?.toLowerCase() ? store : null].filter(Boolean).join(' · ');
 
   return (

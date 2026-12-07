@@ -45,6 +45,7 @@ export function searchQuery(brand: string | null, productName: string | null): s
 export function openLink(item: {
   link_url: string | null; link_suggested: string | null;
   store: StoreId | null; brand: string | null; product_name: string | null;
+  extraction_raw?: { store_name?: string | null; store_domain?: string | null } | null;
 }): string | null {
   if (item.link_url) return item.link_url;
   if (item.link_suggested) return item.link_suggested;
@@ -55,5 +56,12 @@ export function openLink(item: {
     : item.product_name;
   const q = searchQuery(store.houseBrand ? null : item.brand, name);
   if (!q) return null;
+  // v1.11: a shop outside the table (Westside, an Instagram shop's site) is searched on its own
+  // domain when the screenshot showed one, else by its name.
+  if (!store.domain) {
+    const raw = item.extraction_raw;
+    if (raw?.store_domain) return google(q, raw.store_domain);
+    if (raw?.store_name) return google(`${raw.store_name} ${q}`);
+  }
   return store.searchUrl(q);
 }

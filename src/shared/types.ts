@@ -154,6 +154,10 @@ export interface ExtractionResult {
   price_inr: number | null;
   mrp_inr: number | null;
   store: StoreId;
+  /** v1.11: the shop's own name as shown ("Westside"), mainly for store 'other'. Absent on older rows. */
+  store_name?: string | null;
+  /** v1.11: the shop's web domain when one is visible on screen ("westside.com"). Absent on older rows. */
+  store_domain?: string | null;
   category: Category;
   is_product: boolean;
   confidence: number;

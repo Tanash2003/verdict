@@ -26,7 +26,7 @@ const json = (body: unknown, status = 200) =>
 type Row = {
   id: string; space_id: string; link_url: string | null; link_suggested: string | null; link_confirmed: boolean;
   store: StoreId | null; brand: string | null; product_name: string | null; price_inr: number | null;
-  extraction_raw: { mrp_inr?: number | null } | null; step_attempts: number;
+  extraction_raw: { mrp_inr?: number | null; store_domain?: string | null } | null; step_attempts: number;
 };
 
 async function serperSearch(q: string): Promise<SerperOrganic[]> {
@@ -106,7 +106,8 @@ async function linkOne(id: string): Promise<boolean> {
   // 1-3: the product link.
   let ok = true;
   const patch: Record<string, unknown> = {};
-  const domain = row.store ? STORES[row.store].domain : null;
+  // v1.11: a shop outside the store table is searched on its own domain when the screenshot showed one.
+  const domain = (row.store ? STORES[row.store].domain : null) ?? row.extraction_raw?.store_domain ?? null;
   const q = [row.brand, row.product_name].filter(Boolean).join(' ').replace(/"/g, '').trim();
   if (row.link_url) {
     patch.link_status = 'skipped';

@@ -70,7 +70,7 @@ function loadExpected(): Map<string, Expected> {
 const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const expected = loadExpected();
-const rows: string[] = ['file,brand,product_name,price_inr,mrp_inr,store,category,confidence,ms,brand_ok,price_ok,store_ok'];
+const rows: string[] = ['file,brand,product_name,price_inr,mrp_inr,store,store_name,store_domain,category,confidence,ms,brand_ok,price_ok,store_ok'];
 let brandOk = 0, priceOk = 0, storeOk = 0, scored = 0, inTok = 0, outTok = 0;
 
 for (const f of files) {
@@ -92,8 +92,8 @@ for (const f of files) {
       marks = [b, p, s].map(x => (x ? 'Y' : 'N'));
     }
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    rows.push([f, q(r.brand), q(r.product_name), r.price_inr ?? '', r.mrp_inr ?? '', r.store, r.category, r.confidence.toFixed(2), ms, ...marks].join(','));
-    console.log(`${f}: ${r.brand} | ${r.product_name} | ₹${r.price_inr} | ${r.store} | ${r.category} | ${ms}ms ${e ? marks.join('') : ''}`);
+    rows.push([f, q(r.brand), q(r.product_name), r.price_inr ?? '', r.mrp_inr ?? '', r.store, q(r.store_name ?? null), r.store_domain ?? '', r.category, r.confidence.toFixed(2), ms, ...marks].join(','));
+    console.log(`${f}: ${r.brand} | ${r.product_name} | ₹${r.price_inr} | ${r.store} (${r.store_name ?? '-'}${r.store_domain ? ', ' + r.store_domain : ''}) | ${r.category} | ${ms}ms ${e ? marks.join('') : ''}`);
   } catch (err) {
     rows.push(`${f},ERROR,${String(err).replace(/,/g, ';')}`);
     console.log(`${f}: ERROR ${err}`);
