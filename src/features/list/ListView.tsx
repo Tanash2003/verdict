@@ -6,6 +6,8 @@ import { categoryLabel, formatPrice, itemTitle, storeLabel } from '../../ui/form
 import { Link } from '../../ui/router.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
+import { inProgress, StageBar, useItemProgress, usePollWhile } from '../../ui/progress.tsx';
+import { useUploadQueue } from '../../capture/index.ts';
 import { getFeed, itemVerdict, setItemStatus } from '../feed/api.ts';
 import { useSignedUrls } from '../feed/signedUrls.ts';
 import { PushBanner } from '../push/PushBanner.tsx';
@@ -39,6 +41,13 @@ export function ListView() {
     catch (e) { setError((e as Error).message); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  // While screenshots are saving or being read, refresh quietly so rows appear and fill in.
+  const q = useUploadQueue();
+  const reading = (items ?? []).filter(inProgress).length;
+  usePollWhile(q.pending > 0 || q.active || reading > 0, () => {
+    getFeed({ kind: 'all' }).then(setItems, () => { /* keep what we have */ });
+  });
 
   const stores = useMemo(() => [...new Set((items ?? []).map(i => i.store).filter((s): s is StoreId => !!s && s !== 'other'))], [items]);
   const cats = useMemo(() => [...new Set((items ?? []).map(i => i.category).filter((c): c is Category => !!c))], [items]);
@@ -96,7 +105,7 @@ export function ListView() {
           <button className="btn btn-sm" onClick={() => void shareInvite(code)}>Share</button>
         </div>
       )}
-      <UploadStatus onSettled={load} />
+      <UploadStatus onSettled={load} reading={reading} />
       <PushBanner />
 
       {(stores.length > 1 || cats.length > 1) && (
@@ -133,30 +142,44 @@ export function ListView() {
               </div>
               <ul className="rows">
                 {rows.map(i => (
-                  <li key={i.id} className="row">
-                    <button
-                      className="row-main"
-                      onClick={() => openReel({ kind: 'verdict', verdict: g.v }, i.id, rows.map(r => r.id), g.label)}
-                    >
-                      <Thumb src={getUrl(i.thumb_path)} />
-                      <span className="row-text">
-                        <span className="row-title">{itemTitle(i.brand, i.product_name)}</span>
-                        <span className="muted small">
-                          {[formatPrice(i.price_inr), storeLabel(i.store)].filter(Boolean).join(' · ') || ' '}
-                        </span>
-                      </span>
-                    </button>
-                    <div className="row-actions">
-                      <button className="btn btn-sm" onClick={() => archive(i, 'bought')}>Bought</button>
-                      <button className="btn btn-sm btn-quiet" onClick={() => archive(i, 'dropped')}>Drop</button>
-                    </div>
-                  </li>
+                  <Row
+                    key={i.id} item={i} src={getUrl(i.thumb_path)}
+                    onOpen={() => openReel({ kind: 'verdict', verdict: g.v }, i.id, rows.map(r => r.id), g.label)}
+                    onArchive={status => archive(i, status)}
+                  />
                 ))}
               </ul>
             </section>
           );
         })}
     </div>
+  );
+}
+
+function Row({ item: i, src, onOpen, onArchive }: {
+  item: FeedItem; src: string | undefined; onOpen: () => void; onArchive: (s: ItemStatus) => void;
+}) {
+  const progress = useItemProgress(i);
+  return (
+    <li className="row">
+      <button className="row-main" onClick={onOpen}>
+        <span className="thumb-wrap">
+          <Thumb src={src} />
+          {progress && <StageBar stage={progress.stage} leaving={progress.leaving} />}
+        </span>
+        <span className="row-text">
+          <span className="row-title">{itemTitle(i.brand, i.product_name)}</span>
+          <span className="muted small">
+            {progress && !progress.leaving ? progress.label
+              : [formatPrice(i.price_inr), storeLabel(i.store)].filter(Boolean).join(' · ') || ' '}
+          </span>
+        </span>
+      </button>
+      <div className="row-actions">
+        <button className="btn btn-sm" onClick={() => onArchive('bought')}>Bought</button>
+        <button className="btn btn-sm btn-quiet" onClick={() => onArchive('dropped')}>Drop</button>
+      </div>
+    </li>
   );
 }
 

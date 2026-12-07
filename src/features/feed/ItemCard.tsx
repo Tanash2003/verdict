@@ -3,6 +3,7 @@ import { openLink } from '../../shared/stores.ts';
 import { REASON_CHIPS, type FeedItem, type Member, type ReasonChip, type Review, type Verdict } from '../../shared/types.ts';
 import { commentCountLabel, formatPrice, storeLabel } from '../../ui/format.ts';
 import { toast } from '../../ui/toast.tsx';
+import { inProgress, itemStage } from '../../ui/progress.tsx';
 import { CommentThread } from '../comments/CommentThread.tsx';
 import { ShortlistSheet } from '../shortlists/ShortlistSheet.tsx';
 import { deleteReview, saveReview } from './api.ts';
@@ -83,6 +84,7 @@ export function ItemCard({ item, src, userId, members, spaceId, onChange, openCo
       </div>
 
       <div className="reel-panel">
+        {inProgress(item) && itemStage(item) === 'reading' && <p className="reel-reading">Reading details…</p>}
         {(price || meta) && (
           <p className="reel-meta">
             {price && <strong>{price}</strong>}

@@ -7,10 +7,11 @@ import { Sheet } from '../../ui/Sheet.tsx';
 import { UploadStatus } from '../../ui/UploadStatus.tsx';
 import { ErrorState, Spinner } from '../../ui/States.tsx';
 import { toast } from '../../ui/toast.tsx';
+import { inProgress, usePollWhile } from '../../ui/progress.tsx';
 import { orderByIds, readReelState } from '../list/reel.ts';
 import { PushBanner } from '../push/PushBanner.tsx';
 import { useSession } from '../session/session.tsx';
-import { getFeed, listShortlists, restoreItem, setItemStatus } from './api.ts';
+import { getFeed, getItem, listShortlists, restoreItem, setItemStatus } from './api.ts';
 import { ItemCard } from './ItemCard.tsx';
 import { useSignedUrls } from './signedUrls.ts';
 
@@ -93,6 +94,19 @@ export function Feed() {
     if (i !== index) setIndex(i);
   };
 
+  // Cards still being read fill in their brand, price and link as the pipeline finishes.
+  // Only the pipeline's fields are merged, so a review being saved at the same moment is untouched.
+  const busyIds = (items ?? []).filter(inProgress).slice(0, 10).map(i => i.id);
+  usePollWhile(busyIds.length > 0, () => {
+    void Promise.all(busyIds.map(id => getItem(id).catch(() => null))).then(fresh => {
+      const byId = new Map(fresh.filter((f): f is FeedItem => !!f).map(f => [f.id, f]));
+      setItems(cur => cur?.map(i => {
+        const f = byId.get(i.id);
+        return f ? { ...i, ...pipelineFields(f) } : i;
+      }) ?? null);
+    });
+  });
+
   const update = (next: FeedItem) => setItems(cur => cur?.map(i => (i.id === next.id ? next : i)) ?? null);
 
   // Bought / Drop / Restore for the current card when browsing a List group or the Archive.
@@ -174,6 +188,13 @@ export function Feed() {
       <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} current={filterKey} />
     </div>
   );
+}
+
+function pipelineFields(f: FeedItem): Partial<FeedItem> {
+  const { brand, product_name, price_inr, store, category, link_url, link_suggested, clean_image_path,
+    extraction_status, link_status, og_status, dedupe_status } = f;
+  return { brand, product_name, price_inr, store, category, link_url, link_suggested, clean_image_path,
+    extraction_status, link_status, og_status, dedupe_status };
 }
 
 function EndCard({ filter, empty, fromList }: { filter: FeedFilter; empty: boolean; fromList: boolean }) {
