@@ -5,6 +5,8 @@ export interface StoreInfo {
   label: string;
   domain: string | null;
   searchUrl: (q: string) => string;
+  /** Sells only its own label, so its search wants the product name without the brand. */
+  houseBrand?: boolean;
 }
 
 const enc = encodeURIComponent;
@@ -16,7 +18,7 @@ export const STORES: Record<StoreId, StoreInfo> = {
   nykaa:         { label: 'Nykaa',         domain: 'nykaa.com',        searchUrl: q => `https://www.nykaa.com/search/result/?q=${enc(q)}` },
   nykaa_fashion: { label: 'Nykaa Fashion', domain: 'nykaafashion.com', searchUrl: q => `https://www.nykaafashion.com/catalogsearch/result/?q=${enc(q)}` },
   ajio:          { label: 'AJIO',          domain: 'ajio.com',         searchUrl: q => `https://www.ajio.com/search/?text=${enc(q)}` },
-  savana:        { label: 'Savana',        domain: 'savana.com',       searchUrl: q => `https://www.savana.com/search/result/${enc(q)}` },
+  savana:        { label: 'Savana',        domain: 'savana.com',       searchUrl: q => `https://www.savana.com/search/result/${enc(q)}`, houseBrand: true },
   amazon:        { label: 'Amazon',        domain: 'amazon.in',        searchUrl: q => `https://www.amazon.in/s?k=${enc(q)}` },
   flipkart:      { label: 'Flipkart',      domain: 'flipkart.com',     searchUrl: q => `https://www.flipkart.com/search?q=${enc(q)}` },
   tata_cliq:     { label: 'Tata CLiQ',     domain: 'tatacliq.com',     searchUrl: q => `https://www.tatacliq.com/search/?searchCategory=all&text=${enc(q)}` },
@@ -46,7 +48,12 @@ export function openLink(item: {
 }): string | null {
   if (item.link_url) return item.link_url;
   if (item.link_suggested) return item.link_suggested;
-  const q = searchQuery(item.brand, item.product_name);
+  const store = STORES[item.store ?? 'other'];
+  // Savana sells only Savana: search "sheer bodycon dress", not "Savana sheer bodycon dress".
+  const name = store.houseBrand
+    ? (item.product_name ?? '').replace(new RegExp(`^\\s*${store.label}\\b[\\s:·-]*`, 'i'), '')
+    : item.product_name;
+  const q = searchQuery(store.houseBrand ? null : item.brand, name);
   if (!q) return null;
-  return STORES[item.store ?? 'other'].searchUrl(q);
+  return store.searchUrl(q);
 }
